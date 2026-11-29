@@ -1,4 +1,94 @@
 {
+  "3": [
+    ["Baseline Morale", "17"],
+    ["Baseline Discipline", "Disciplined"],
+    ["Baseline Unit Quality", "Outstanding"],
+    ["Baseline Equipment Grade", "Artisan Grade"],
+    ["Baseline Drilling", "Extensive Drilling"],
+    ["Archetype bonus", "+2 Defense Skill"],
+    ["Heat Value bonus", "-2 Heat"],
+    ["Baseline Attributes", "Command or General_Unit Free_Upkeep_Unit Knight (Mounted Only)"]
+  ],
+  "4": [
+    ["Baseline Morale", "15"],
+    ["Baseline Discipline", "Low"],
+    ["Baseline Unit Quality", "Average"],
+    ["Baseline Equipment Grade", "High Grade"],
+    ["Baseline Drilling", "Standard Drilling"],
+    ["Archetype bonus", "+1 Attack"],
+    ["Archetype bonus", "+1 Defense Skill"],
+    ["Heat Value bonus", "-1 Heat"],
+    ["Baseline Attributes", "Knight (Mounted Only)"]
+  ],
+  "5": [
+    ["Baseline Discipline", "Disciplined"],
+    ["Baseline Unit Quality", "Elite"],
+    ["Baseline Equipment Grade", "High Grade"],
+    ["Baseline Drilling", "Regular Drilling"],
+    ["Archetype bonus", "+2 Morale"],
+    ["Archetype bonus", "+1 Attack"],
+    ["Archetype bonus", "+1 Defense Skill"],
+    ["Heat Value bonus", "-3 Heat"],
+    ["Baseline Attributes", "Knight (Mounted Only)"]
+  ],
+  "6": [
+    ["Baseline Morale", "12"],
+    ["Baseline Discipline", "Disciplined"],
+    ["Baseline Unit Quality", "Average"],
+    ["Baseline Equipment Grade", "Common Grade"],
+    ["Baseline Drilling", "Standard Drilling"],
+    ["Archetype bonus", "+1 Attack"],
+    ["Archetype bonus", "+1 Defense Skill"]
+  ],
+  "7": [
+    ["Baseline Morale", ""],
+    ["Baseline Discipline", "Disciplined"],
+    ["Baseline Unit Quality", "Superior"],
+    ["Baseline Equipment Grade", "Common Grade"],
+    ["Baseline Drilling", "Regular Drilling"]
+  ],
+  "8": [
+    ["Baseline Morale", "10"],
+    ["Baseline Discipline", "Normal"],
+    ["Baseline Unit Quality", "Average"],
+    ["Baseline Equipment Grade", "Common Grade"],
+    ["Baseline Drilling", "Regular Drilling"],
+    ["Archetype bonus", "+1 Defense Skill"]
+  ],
+  "9": [
+    ["Baseline Morale", "9"],
+    ["Baseline Discipline", "Normal"],
+    ["Baseline Unit Quality", "Average"],
+    ["Baseline Equipment Grade", "Common Grade"],
+    ["Baseline Drilling", "Standard Drilling"],
+    ["Other Attributes", "free_upkeep_unit"]
+  ],
+  "10": [
+    ["Baseline Morale", "7"],
+    ["Baseline Discipline", "Low"],
+    ["Baseline Unit Quality", "Average"],
+    ["Baseline Equipment Grade", "Common Grade"],
+    ["Baseline Drilling", "Minimal Drilling"],
+    ["Other Attributes", "Free_Upkeep_Unit"]
+  ],
+  "11": [
+    ["Baseline Morale", "7"],
+    ["Baseline Discipline", "Low"],
+    ["Baseline Unit Quality", "Average"],
+    ["Baseline Equipment Grade", "Common Grade"],
+    ["Baseline Drilling", "Minimal Drilling"]
+  ],
+  "12": [
+    ["Baseline Morale", "5"],
+    ["Baseline Discipline", "Low"],
+    ["Baseline Unit Quality", "Average"],
+    ["Baseline Equipment Grade", "Poor Grade"],
+    ["Baseline Drilling", "No Drilling"],
+    ["Archetype malus", "-1 Attack"],
+    ["Archetype malus", "-1 Defense Skill"],
+    ["Heat Value malus", "+1 Heat"],
+    ["Recruit cost", "-50%"]
+  ],
   "31": [
     ["", "Baseline Heat", "Infantry (Light)", "Infantry (Medium)", "Infantry (Heavy)", "Cavalry (Light)", "Cavalry (Medium)", "Cavalry (Heavy)"],
     ["Western Europe", "2", "1, -1, 3, 1", "0, -2, 2, 0", "-1, -3, 1, -1", "0, -1, -2, 1", "-1, -2, -3, 0", "-2, -3, -4, -1"],

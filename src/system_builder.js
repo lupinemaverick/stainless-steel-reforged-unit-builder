@@ -26,41 +26,61 @@ const createSystemPanel = (key, inputs, preview) => {
   systemPanels[key] = panel;
   return panel;
 };
-const textField = (name,label,attrs='') => '<label>'+label+'<input name="'+name+'" '+attrs+'></label>';
+const textField = (name,label,attrs='type="text"') => '<label>'+label+'<input name="'+name+'" '+attrs+'></label>';
 const selectField = (name,label) => '<label>'+label+'<select name="'+name+'"></select></label>';
 const sectionMarkup = (title, content) => '<section><h2>'+title+'</h2><div class="body grid">'+content+'</div></section>';
 const previewMarkup = '<section><h2>Export Descr Unit</h2><div class="body"><p class="system-status" role="status"></p><pre class="system-output"></pre><button type="button" data-action="copy">Copy EDU</button> <button type="button" data-action="download">Download EDU</button></div></section>';
+const crSection = (title,content,section='') =>
+  '<section'+(section?' data-section="'+section+'"':'')+'><h2><button type="button" class="cr-section-toggle" aria-expanded="true">'+
+  title+'</button></h2><div class="body grid">'+content+'</div></section>';
 const identityFields = [
-  ['type','Unit name'],['dictionary','Dictionary key'],['soldierModel','Soldier model'],['ownership','Ownership'],
-  ['voice','Voice type'],['mountId','Mount ID in descr_mount'],['attributes','Unit attributes']
+  ['type','Internal type'],['displayName','Display name'],['dictionary','Dictionary tag'],
+  ['ownership','Ownership'],['soldierModel','Soldier model'],['officers','Officer model(s)'],['voice','Voice type'],['accent','Accent']
 ];
-const baseCosts = [['recruit','Base recruitment cost'],['upkeep','Base upkeep'],['turns','Recruitment turns'],
-  ['weaponCost','Weapon upgrade cost'],['armorCost','Armor upgrade cost'],['customCost','Custom battle cost']];
-const slotLabel = slot => slot==='primary'?'Primary':'Secondary';
-const weaponDetails = ['primary','secondary'].map(slot =>
-  textField(slot+'Technique',slotLabel(slot)+' technique override')+
-  textField(slot+'Damage',slotLabel(slot)+' damage type override')+
-  textField(slot+'Sound',slotLabel(slot)+' sound override')+
-  selectField(slot+'Effect',slotLabel(slot)+' equipment effect')).join('');
-const projectileField = slot => textField(slot+'Projectile',(slot==='primary'?'Primary':'Secondary')+' projectile ID','placeholder="Existing descr_projectile ID"');
+const baseCosts = [['turns','Cost turns'],['recruit','Base recruitment cost'],['upkeep','Base upkeep'],
+  ['customCost','Custom battle cost'],['weaponCost','Weapon upgrade cost'],['armorCost','Armour upgrade cost']];
+const weaponFields = (slot,label) => selectField(slot,label+' weapon preset')+
+  textField(slot+'Projectile','Projectile ID','type="text" placeholder="Existing descr_projectile ID"')+
+  selectField(slot+'Effect','Equipment effect')+
+  '<details class="full"><summary>EDU weapon settings</summary><div class="grid">'+
+    textField(slot+'Technique','Technique override')+textField(slot+'Damage','Damage type override')+
+    textField(slot+'Sound','Sound override')+'</div></details>';
+const formationFields = [
+  ['formationCloseSides','Close s2s'],['formationCloseFront','Close f2b'],
+  ['formationLooseSides','Loose s2s'],['formationLooseFront','Loose f2b']
+];
+const previewBlock = (title,content) => '<div class="preview-block"><h3>'+title+'</h3>'+content+'</div>';
 const cr02Panel = createSystemPanel('cr02',
-  sectionMarkup('Unit identity',identityFields.map(([k,label])=>textField(k,label)).join(''))+
-  sectionMarkup('Class and quality',selectField('category','Game category')+selectField('unitClass','Game class')+
-    selectField('archetype','Unit archetype')+selectField('quality','Unit Quality')+selectField('grade','Equipment Grade')+
-    selectField('drilling','Extent of Drilling')+selectField('origin','Geographic Origin'))+
-  sectionMarkup('Weapons and protection',selectField('primary','Primary weapon')+selectField('secondary','Secondary weapon')+
-    projectileField('primary')+projectileField('secondary')+selectField('armor','Starting armor')+selectField('shield','Shield or offhand')+
-    selectField('mount','Mount profile')+selectField('mountRole','Mount category')+
-    textField('formation','Formation override','placeholder="Close sides, close front, loose sides, loose front"')+
-    '<p class="full hint">Use existing projectile IDs. The weapon attributes shown in the preview are reference data.</p>')+
-  '<details><summary>EDU model and weapon settings</summary>'+
-    sectionMarkup('EDU settings',weaponDetails+textField('mountHealth','Mount hit points','type="number" value="1" min="1"')+
-      textField('mountEffects','Mount effects')+textField('armorSound','Armor sound override')+
-      textField('armorLevels','Armor upgrade levels')+textField('armorModels','Armor upgrade models')+
-      textField('formationRanks','Formation ranks','type="number" value="4" min="1"')+
-      textField('formationTypes','Formation types','value="square"'))+'</details>'+
-  sectionMarkup('Costs',baseCosts.map(([k,label])=>textField(k,label,'type="number" min="0" step="1" value="'+(k==='turns'?1:0)+'"')).join('')),
-  '<section><h2>Calculated stats</h2><div class="body"><dl class="system-stats"></dl></div></section>'+previewMarkup);
+  crSection('Identity',identityFields.map(([key,label])=>textField(key,label)).join('')+
+    '<div class="full checks">'+[0,1,2].map(era=>'<label><input name="era'+era+'" type="checkbox"> Era '+era+'</label>').join('')+'</div>')+
+  crSection('Archetype, Quality &amp; Drilling',selectField('archetype','Unit Archetype')+
+    selectField('quality','Unit Quality')+selectField('grade','Equipment Grade')+selectField('drilling','Extent of Drilling')+
+    selectField('discipline','Baseline discipline')+textField('moraleBaseline','Baseline morale','type="number" min="0" placeholder="Use Unit Quality"')+
+    selectField('category','EDU category')+selectField('unitClass','EDU class (role)')+
+    selectField('origin','Geographic origin')+selectField('retinueRole','Royal Retinue role')+
+    '<div class="full"><p class="hint" data-archetype-bonuses></p><button type="button" class="secondary" data-action="archetype-defaults">Reset archetype defaults</button></div>')+
+  crSection('Primary Weapon',weaponFields('primary','Primary'))+
+  crSection('Secondary Weapon',weaponFields('secondary','Secondary'))+
+  crSection('Armour &amp; Shield',selectField('armor','Starting armour')+selectField('shield','Shield / offhand equipment')+
+    textField('armorSound','Armour sound override')+textField('armorLevels','Armour upgrade levels')+
+    textField('armorModels','Armour upgrade models'))+
+  crSection('Mount (Horse Type · Breed · Barding)',selectField('mount','Mount profile')+selectField('mountRole','Mount category')+
+    textField('mountId','Mount name (EDU)','type="text" placeholder="Existing descr_mount ID"')+textField('mountHealth','Mount hit points','type="number" value="1" min="1"')+
+    textField('mountEffects','Mount effects'),'mount')+
+  crSection('Formation',formationFields.map(([key,label])=>textField(key,label,'type="number" min="0" step="0.01"')).join('')+
+    textField('formationRanks','Ranks','type="number" value="4" min="1"')+textField('formationTypes','Formation types','type="text" value="square"'))+
+  crSection('Attributes &amp; Costs',textField('attributes','Extra attributes (comma-separated)')+
+    baseCosts.map(([key,label])=>textField(key,label,'type="number" min="0" step="1" value="'+(key==='turns'?1:0)+'"')).join(''))+
+  '<div class="toolbar"><button type="button" data-action="recalculate">Recalculate</button>'+
+    '<button type="button" class="ghost" data-action="export-json">Export JSON</button></div>',
+  previewBlock('Live stats summary','<div class="stats-summary"></div>')+
+  '<div class="toolbar"><button type="button" data-action="copy">Copy EDU block</button>'+
+    '<button type="button" class="secondary" data-action="copy-csv">Copy CSV row</button>'+
+    '<button type="button" class="ghost" data-action="copy-header">Copy CSV header</button>'+
+    '<button type="button" class="ghost" data-action="download">Download EDU</button></div>'+
+  previewBlock('EDU text block','<p class="system-status" role="status"></p><pre class="system-output"></pre>')+
+  previewBlock('CSV row (SS6.4 column order)','<pre class="cr-csv"></pre>')+
+  previewBlock('Derivation log','<pre class="cr-log"></pre>'));
 const formNode = (panel,name) => panel.querySelector('[name="'+name+'"]');
 const crField = name => formNode(cr02Panel,name);
 const entries = values => values.map(value=>[value,value]);
@@ -72,13 +92,20 @@ crSet('quality',CR02_QUALITIES);
 crSet('grade',CR02_GRADES);
 crSet('drilling',CR02_TABLES[35].map(row=>row[0]));
 crSet('origin',CR02_TABLES[31].map(row=>row[0]));
-crField('quality').value='Average Quality';
-crField('grade').value='Common Grade';
-crField('drilling').value='Standard Drilling';
+setOptions(crField('discipline'),[['','Use discipline guide'],...entries(['disciplined','normal','low','impetuous'])]);
+setOptions(crField('retinueRole'),[['command','Command'],['general_unit','General’s bodyguard']]);
 crField('archetype').value='Career Soldiers';
+applyCr02Archetype();
+
+function applyCr02Archetype() {
+  const baseline = cr02Archetype(crField('archetype').value);
+  for (const name of ['quality','grade','drilling','discipline']) crField(name).value=baseline[name];
+  crField('moraleBaseline').value=baseline.morale;
+  crField('retinueRole').value='command';
+}
 
 function systemValues(panel) {
-  return Object.fromEntries([...panel.querySelectorAll('input[name],select[name]')].map(node=>[node.name,node.value.trim()]));
+  return Object.fromEntries([...panel.querySelectorAll('input[name],select[name]')].map(node=>[node.name,node.type==='checkbox'?node.checked:node.value.trim()]));
 }
 function cr02UpdateOptions() {
   const {category,unitClass} = systemValues(cr02Panel);
@@ -91,7 +118,8 @@ function cr02UpdateOptions() {
   const mounted = category==='cavalry';
   crSet('mount',(CR02_TABLES[opts.mounts]||[]).map(row=>row[0]));
   crSet('mountRole',['None',...(CR02_TABLES[opts.mountRoles]||[]).map(row=>row[0])]);
-  for (const name of ['mount','mountId','mountRole']) crField(name).closest('label').hidden=!mounted;
+  cr02Panel.querySelector('[data-section="mount"]').hidden=!mounted;
+  crField('retinueRole').closest('label').hidden=!cr02Archetype(crField('archetype').value).commandChoice;
   for (const slot of ['primary','secondary']) {
     const kind=opts.weapons.find(w=>w.id===crField(slot).value)?.kind;
     crField(slot+'Projectile').closest('label').hidden=kind!=='ranged';
@@ -118,22 +146,37 @@ function cr02Edu(fields,stats) {
   if (!fields.type || !fields.dictionary || !fields.soldierModel || !fields.ownership) errors.push('Enter the unit name, dictionary key, soldier model and ownership.');
   if (fields.category==='cavalry' && !fields.mountId) errors.push('Enter an existing mount ID from descr_mount.');
   if ([primary,secondary].some(w=>w?.kind==='ranged'&&!w.projectile)) errors.push('Enter an existing projectile ID for each ranged weapon.');
-  const formation = fields.formation || stats.formation;
+  const formationDefaults = (stats.formation || '').split(/,\s*/);
+  const formation = formationFields.map(([key],i)=>fields[key] || formationDefaults[i] || '').join(', ');
   if (!/^\s*\d+(?:\.\d+)?(?:\s*,\s*\d+(?:\.\d+)?){3}\s*$/.test(formation)) errors.push('Enter four formation spacing values.');
-  if (errors.length) return {errors,text:''};
+  if (errors.length) return {errors,text:'',unit:null};
   const lines = [];
+  const unit = {display_name:fields.displayName,soldier_model:fields.soldierModel,soldier_count:stats.size,
+    soldier_extras:0,soldier_mass:stats.mass,move_speed_mod:stats.speed,health_man:stats.health,
+    health_mount:fields.category==='cavalry'?(fields.mountHealth || 1):null,quality:fields.quality,category_comment:fields.archetype};
   const add = (key,value) => {if (value!==null && value!==undefined && value!=='') lines.push(eduLine(key,value));};
   add('type',fields.type); add('dictionary',fields.dictionary); add('category',fields.category);
   add('class',fields.unitClass==='Spearman'?'spearmen':fields.unitClass.toLowerCase());
-  add('voice_type',fields.voice);
+  add('voice_type',fields.voice); add('accent',fields.accent);
+  for (const key of ['type','dictionary','category','voice_type','accent','ownership']) unit[key]=fields[key==='voice_type'?'voice':key];
+  unit.class=fields.unitClass==='Spearman'?'spearmen':fields.unitClass.toLowerCase();
+  unit.mount=fields.category==='cavalry'?fields.mountId:null;
+  unit.mount_effect=unit.mount?fields.mountEffects:null;
+  unit.officers=fields.officers;
+  for (const officer of tags(fields.officers)) add('officer',officer);
   add('soldier',[fields.soldierModel,stats.size,0,stats.mass].join(', '));
   add('mount',fields.category==='cavalry'?fields.mountId:null);
   add('mount_effect',fields.category==='cavalry'?fields.mountEffects:null);
-  const attrs = tags(fields.attributes);
+  const attrs = [...tags(fields.attributes),...stats.attributes];
   if (fields.category==='infantry' && fields.unitClass==='Missile') attrs.push('start_not_skirmishing');
   if (fields.category==='infantry' && fields.unitClass==='Spearman') attrs.push('frighten_mounted');
-  add('attributes',[...new Set(attrs)].join(', '));
+  unit.attributes=[...new Set(attrs)].join(', ');
+  add('attributes',unit.attributes);
   add('formation',[formation,fields.formationRanks || 4,fields.formationTypes || 'square'].join(', '));
+  const spacingKeys = ['formation_close_s2s','formation_close_f2b','formation_loose_s2s','formation_loose_f2b'];
+  formation.split(/,\s*/).forEach((value,i)=>{unit[spacingKeys[i]]=value;});
+  unit.formation_ranks=fields.formationRanks || 4;
+  unit.formation_types=fields.formationTypes || 'square';
   add('stat_health',stats.health+', '+(fields.category==='cavalry'?(fields.mountHealth || 1):0));
   for (const [slot,w] of [['pri',primary],['sec',secondary]]) {
     if (!w) continue;
@@ -147,8 +190,14 @@ function cr02Edu(fields,stats) {
     const technique = ranged?(firearm?'gunpowder':'simple'):'melee_blade';
     const sound = ranged ? (/crossbow|arbalest/i.test(w.name)?'crossbow':/bow/i.test(w.name)?'bow':/javelin|pilum/i.test(w.name)?'spear':'none') :
       (/spear|lance|pike/i.test(w.name)?'spear':/sword|falchion/i.test(w.name)?'sword':/axe/i.test(w.name)?'axe':/mace|hammer|club/i.test(w.name)?'mace':'none');
-    add('stat_'+slot,[w.attack,w.charge,w.projectile,w.range,w.ammo,weaponType,fields[inputSlot+'Technique'] || technique,fields[inputSlot+'Damage'] || damage,fields[inputSlot+'Sound'] || sound,w.delay,1].join(', '));
-    add('stat_'+slot+'_attr',nativeWeaponAttributes(w.descriptor));
+    const values=[w.attack,w.charge,w.projectile,w.range,w.ammo,weaponType,fields[inputSlot+'Technique'] || technique,
+      fields[inputSlot+'Damage'] || damage,fields[inputSlot+'Sound'] || sound,w.delay,1];
+    ['attack','charge','missile','range','ammo','weapon_type','tech','damage','sound','delay','skel'].forEach((name,i)=>{
+      unit[slot+'_'+name]=values[i];
+    });
+    unit[slot+'_attr']=nativeWeaponAttributes(w.descriptor);
+    add('stat_'+slot,values.join(', '));
+    add('stat_'+slot+'_attr',unit[slot+'_attr']);
   }
   add('stat_pri_armour',[stats.arm,stats.defense,stats.shield,fields.armorSound || (stats.arm?'metal':'flesh')].join(', '));
   add('stat_heat',stats.heat); add('stat_ground',stats.terrain);
@@ -158,32 +207,63 @@ function cr02Edu(fields,stats) {
   add('ownership',fields.ownership);
   add('armour_ug_levels',fields.armorLevels);
   add('armour_ug_models',fields.armorModels);
-  return {errors,text:lines.join('\n')+'\n'};
+  for (const era of [0,1,2]) if (fields['era'+era]) {
+    add('era '+era,fields.ownership);
+    unit['era_'+era]='yes';
+  }
+  Object.assign(unit,{armour:stats.arm,def_skill:stats.defense,shield:stats.shield,
+    armour_sound:fields.armorSound || (stats.arm?'metal':'flesh'),heat:stats.heat,morale:stats.morale,
+    discipline:stats.discipline,training:stats.training,charge_dist:primary.distance,
+    cost_turns:fields.turns,cost_construct:stats.recruit,cost_upkeep:stats.upkeep,cost_weapon_upg:fields.weaponCost,
+    cost_armour_upg:fields.armorCost,cost_custom:fields.customCost,armour_ug_levels:fields.armorLevels,armour_ug_models:fields.armorModels});
+  (stats.terrain || '').split(/,\s*/).forEach((value,i)=>{unit[['scrub','sand','forest','snow'][i]]=value;});
+  return {errors,text:lines.join('\n')+'\n',unit};
 }
 function renderSystemOutput(panel, text, status) {
   panel.querySelector('.system-output').textContent=text;
   panel.querySelector('.system-status').textContent=status;
-  for (const button of panel.querySelectorAll('button[data-action]')) button.disabled=!text;
+  for (const button of panel.querySelectorAll('[data-action=copy], [data-action=download], [data-action=copy-csv], [data-action=export-json]')) button.disabled=!text;
 }
 function renderCr02() {
   cr02UpdateOptions();
   const fields=systemValues(cr02Panel);
   const s=cr02Compute(fields);
-  const preview=cr02Panel.querySelector('.system-stats');
-  const weaponStats = w => w ? [w.attack,w.charge,w.delay].join(' / ')+(w.kind==='ranged'?' · '+w.range+' range · '+w.ammo+' ammo':'') : 'None';
-  const stats = [['Melee quality',s.meleeQuality],['Primary attack / charge / delay',weaponStats(s.primary)],
-    ['Secondary attack / charge / delay',weaponStats(s.secondary)],['Armor / defense skill / shield',[s.arm,s.defense,s.shield].join(' / ')],
-    ['Unit size / mass',s.size+' / '+s.mass],['Heat / movement modifier',s.heat+' / '+s.speed],
-    ['Morale / discipline / training',[s.morale,s.discipline,s.training].join(' / ')],['Terrain',s.terrain],
-    ['Recruitment / upkeep',s.recruit+' / '+s.upkeep],['Primary animation',s.primary?.animation || 'Unspecified'],
-    ['Primary weapon reference',s.primary?.descriptor || '—'],['Secondary animation',s.secondary?.animation || '—'],
-    ['Secondary weapon reference',s.secondary?.descriptor || '—']];
-  preview.replaceChildren(...stats.flatMap(([label,value])=>{
-    const term=document.createElement('dt'), item=document.createElement('dd');
-    term.textContent=label;item.textContent=value??'—';return [term,item];
+  const preview=cr02Panel.querySelector('.stats-summary');
+  const signed = value => (value>=0?'+':'')+value;
+  const stats = [['Morale',s.morale],['Discipline',s.discipline],['Training',s.training],
+    ['Pri Attack',s.primary?.attack],['Pri Charge',s.primary?.charge],['Atk Delay',s.primary?.delay],
+    ['Armour', [s.arm,s.defense,s.shield].join(' / ')],['Heat',s.heat],['Men',s.size],['Upkeep',s.upkeep],
+    ['Construct',s.recruit],['Melee Quality',s.meleeQuality],['Archetype Defense Skill',signed(s.baseline.defense)]];
+  preview.replaceChildren(...stats.map(([label,value])=>{
+    const card=document.createElement('div');
+    card.className='stat-card';
+    for (const [className,text] of [['k',label],['v',value]]) {
+      const part=document.createElement('div');
+      part.className=className;
+      part.textContent=text??'—';
+      card.append(part);
+    }
+    return card;
   }));
+  const modifiers = [[s.baseline.attack,'Attack'],[s.baseline.defense,'Defense Skill'],[s.baseline.heat,'Heat'],
+    [s.baseline.recruit,'percent recruitment cost'],[s.baseline.moraleBonus,'Morale']]
+    .filter(([value])=>value).map(([value,label])=>signed(value)+' '+label);
+  cr02Panel.querySelector('[data-archetype-bonuses]').textContent=modifiers.length?'Archetype modifiers · '+modifiers.join(' · '):'';
+  for (const [i,[key]] of formationFields.entries()) crField(key).placeholder=s.formation.split(/,\s*/)[i] || '';
   const out=cr02Edu(fields,s);
+  cr02Panel.querySelector('.cr-csv').textContent=out.unit?toCsv(out.unit):'';
+  cr02Panel.querySelector('.cr-log').textContent=[
+    fields.archetype+' · '+fields.quality+' · '+fields.grade+' · '+fields.drilling,
+    'Baseline morale '+s.baseMorale+' → '+s.morale+' after modifiers',
+    'Archetype modifiers · '+(modifiers.join(' · ') || 'none'),
+    'Effective melee quality · '+s.meleeQuality,
+    'Movement modifier · '+s.speed+'  |  Terrain · '+(s.terrain || 'unspecified'),
+    ...[s.primary,s.secondary].filter(Boolean).map(w=>w.name+' · '+(w.animation || 'animation unspecified')+
+      (w.kind==='ranged'?' · '+w.range+' range · '+w.ammo+' ammo':'')+(w.descriptor?' · '+w.descriptor:''))
+  ].join('\n');
   renderSystemOutput(cr02Panel,out.text,out.errors.join(' ') || 'Combat Reforged 0.2 EDU draft');
+  return out;
+
 }
 
 const SS64_FIELDS = {
@@ -266,17 +346,38 @@ for (const [key,panel] of Object.entries(systemPanels)) {
   panel.addEventListener('input',event=>{
     if (event.target.matches('input[name]')) (key==='cr02'?renderCr02:renderSs64)();
   });
-  if (key==='cr02') panel.addEventListener('change',event=>{if (event.target.matches('select[name]')) renderCr02();});
+  if (key==='cr02') panel.addEventListener('change',event=>{
+    if (!event.target.matches('select[name]')) return;
+    if (event.target.name==='archetype') applyCr02Archetype();
+    renderCr02();
+  });
   panel.addEventListener('click',async event=>{
+    const toggle=event.target.closest('.cr-section-toggle');
+    if (toggle) {
+      const collapsed=toggle.closest('section').classList.toggle('collapsed');
+      toggle.setAttribute('aria-expanded',String(!collapsed));
+      return;
+    }
     const action=event.target.dataset.action;
     if (!action) return;
-    const output=panel.querySelector('.system-output').textContent;
+    if (action==='archetype-defaults' || action==='recalculate') {
+      if (action==='archetype-defaults') applyCr02Archetype();
+      renderCr02();
+      return;
+    }
+    if (action==='export-json') {
+      const {unit}=renderCr02();
+      if (unit) downloadText(JSON.stringify(unit,null,2),'combat_reforged_02_unit.json','application/json');
+      return;
+    }
+    const output = action==='copy-header' ? SS64_HEADERS.join(',') :
+      panel.querySelector(action==='copy-csv'?'.cr-csv':'.system-output').textContent;
     if (!output) return;
     if (action==='download') downloadText(output,'export_descr_unit_'+key+'.txt');
-    if (action==='copy') {
+    else {
       const status=panel.querySelector('.system-status');
-      try {await navigator.clipboard.writeText(output);status.textContent='EDU copied.';}
-      catch {status.textContent='Clipboard unavailable. Use Download EDU.';}
+      try {await navigator.clipboard.writeText(output);status.textContent=action==='copy'?'EDU copied.':'CSV copied.';}
+      catch {status.textContent='Clipboard unavailable.';}
     }
   });
 }

@@ -52,3 +52,28 @@ for (const category of ['infantry','cavalry']) for (const unitClass of ['Light',
   }
 }
 console.log('Combat Reforged 0.2 rules passed');
+
+const royalBaseline = context.cr02Archetype('Royal Retinue');
+assert.deepEqual(
+  [royalBaseline.discipline,royalBaseline.quality,royalBaseline.grade,royalBaseline.drilling,royalBaseline.defense,royalBaseline.morale],
+  ['disciplined','Outstanding Quality','Artisan Grade','Extensive Drilling',2,'17']
+);
+const royal = compute('Light','Knife',{category:'infantry',archetype:'Royal Retinue',quality:'',grade:'',drilling:''});
+assert.equal(royal.meleeQuality,'Outstanding Quality');
+assert.equal(royal.discipline,'disciplined');
+assert.equal(royal.training,'highly_trained');
+assert.equal(royal.baseMorale,17);
+assert.ok(royal.attributes.includes('command') && royal.attributes.includes('free_upkeep_unit'));
+assert.ok(!royal.attributes.includes('knight'));
+const sameGear = compute('Light','Knife',{category:'infantry',quality:royalBaseline.quality,grade:royalBaseline.grade,drilling:royalBaseline.drilling});
+assert.equal(royal.defense-sameGear.defense,1); // +2 Retinue vs the Career Soldier's +1.
+const mountedRoyal = compute('Heavy','Spear',{archetype:'Royal Retinue',retinueRole:'general_unit'});
+assert.ok(mountedRoyal.attributes.includes('knight') && mountedRoyal.attributes.includes('general_unit'));
+assert.ok(!mountedRoyal.attributes.includes('command'));
+assert.equal(context.cr02Archetype('Religious Order').quality,'Outstanding Quality');
+const late = compute('Light','Knife',{category:'infantry',archetype:'Late Professionals',quality:'',grade:'',drilling:''});
+assert.equal(late.baseMorale,12);
+const levy = compute('Light','Knife',{category:'infantry',archetype:'Emergency Levies',quality:'',grade:'',drilling:''});
+assert.equal(levy.recruit,500);
+assert.equal(levy.training,'untrained');
+console.log('Combat Reforged 0.2 archetype defaults passed');
