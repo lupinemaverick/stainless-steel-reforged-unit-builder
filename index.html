@@ -374,6 +374,14 @@ summary { color: var(--accent2); }
 }
 /* Retain the original grid, pane sizing, tabs, and responsive breakpoint. */
 
+.system-selector { display:flex; align-items:center; gap:12px; padding:10px 20px; border-bottom:1px solid var(--border); }
+.system-selector select { width:auto; min-width:12rem; max-width:100%; }
+.system-stats { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px 14px; margin:0; }
+.system-stats dd { margin:0; overflow-wrap:anywhere; }
+.system-stats dt,.system-status { color:var(--muted); }
+.system-output { white-space:pre-wrap; overflow-wrap:anywhere; }
+@media(max-width:520px) { .system-selector { align-items:flex-start; flex-direction:column; gap:6px; } }
+
 </style>
 </head>
 <body>
@@ -3580,6 +3588,1551 @@ if (document.getElementById("horse_type")) {
   applyMount();
 }
 recalc();
+const CR02_TABLES = {
+  "31": [
+    ["", "Baseline Heat", "Infantry (Light)", "Infantry (Medium)", "Infantry (Heavy)", "Cavalry (Light)", "Cavalry (Medium)", "Cavalry (Heavy)"],
+    ["Western Europe", "2", "1, -1, 3, 1", "0, -2, 2, 0", "-1, -3, 1, -1", "0, -1, -2, 1", "-1, -2, -3, 0", "-2, -3, -4, -1"],
+    ["Scandinavia", "3", "1, -1, 3, 2", "0, -2, 2, 1", "-1, -3, 1, 0", "0, -1, -2, 2", "-1, -2, -3, 1", "-2, -3, -4, 0"],
+    ["Ireland/Highlands", "2", "1, -1, 3, 1", "0, -2, 2, 0", "-1, -3, 1, -1", "0, -1, -2, 1", "-1, -2, -3, 0", "-2, -3, -4, -1"],
+    ["Wales", "2", "1, -1, 3, 1", "0, -2, 2, 0", "-1, -3, 1, -1", "0, -1, -2, 1", "-1, -2, -3, 0", "-2, -3, -4, -1"],
+    ["Italy", "1", "1, -1, 3, 0", "0, -2, 2, -1", "-1, -3, 1, -2", "0, -1, -2, 0", "-1, -2, -3, -1", "-2, -3, -4, -2"],
+    ["Iberia", "0", "1, 0, 2, -1", "0, -1, 1, -2", "-1, -2, 0, -3", "0, 0, -3, -1", "-1, -1, -4, -2", "-2, -2, -5, -3"],
+    ["Eastern Europe", "2", "1, -1, 4, 2", "0, -2, 3, 1", "-1, -3, 2, 0", "0, -1, -1, 2", "-1, -2, -2, 1", "-2, -3, -3, 0"],
+    ["Africa", "-2", "0, 1, 1, -2", "-1, 0, 0, -3", "-2, -1, -1, -4", "-1, 1, -4, -2", "-2, 0, -5, -3", "-3, -1, -6, -4"],
+    ["Byzantium", "0", "1, 0, 2, -1", "0, -1, 1, -2", "-1, -2, 0, -3", "0, 0, -3, -1", "-1, -1, -4, -2", "-2, -2, -5, -3"],
+    ["Anatolia", "-1", "1, 1, 1, -1", "0, 0, 0, -2", "-1, -1, -1, -3", "0, 1, -4, -1", "-1, 0, -5, -2", "-2, -1, -6, -3"],
+    ["Middle East/Persia", "-1", "0, 1, 1, -2", "-1, 0, 0, -3", "-2, -1, -1, -4", "-1, 1, -4, -2", "-2, 0, -5, -3", "-3, -1, -6, -4"],
+    ["Asian Steppes", "1", "1, 0, 2, 0", "0, -1, 1, -1", "-1, -2, 0, -2", "0, -1, -3, 0", "-1, -2, -4, -1", "-2, -3, -5, -2"]
+  ],
+  "33": [
+    ["Exceptional Quality"],
+    ["Outstanding Quality"],
+    ["Superior Quality"],
+    ["Average Quality"],
+    ["Inferior Quality"],
+    ["Deficient Quality"]
+  ],
+  "34": [
+    ["Masterwork Grade", "+20%", "+15%"],
+    ["Artisan Grade", "+15%", "+10%"],
+    ["High Grade", "+10%", "+5%"],
+    ["Common Grade", "+0%", "+0%"],
+    ["Munitions Grade", "-20%", "-15%"],
+    ["Poor Grade", "+0%", "+10%"]
+  ],
+  "35": [
+    ["Extensive Drilling", "highly_trained", ""],
+    ["Regular Drilling", "trained", "-0.1, -0.1, -0.1, -0.1, -0.1"],
+    ["Standard Drilling", "trained", ""],
+    ["Minimal Drilling", "trained", "+0.1, +0.1, +0.1, +0.1, +0.1"],
+    ["No Drilling", "untrained", ""]
+  ],
+  "36": [
+    ["Knife", "1", "1", "1", "0", "0", "0.30 x-radius", "MTW2_Slow_Knifeman (verify)", "MTW2_Knifeman", "MTW2_Fast_Knifeman (verify)"],
+    ["Rapier", "2", "2", "5", "0", "0", "0.30 x-radius, piercing", "MTW2_Slow_Rapier (verify)", "MTW2_Rapier", "MTW2_Fast_Rapier"],
+    ["Light sword, c&t", "3", "2", "5", "15", "0", "0.35 x-radius, piercing", "MTW2_Slow_Swordsman", "MTW2_Swordsman", "MTW2_Fast_Swordsman"],
+    ["Arming sword, c&t", "4", "3", "5", "30", "1", "piercing", "MTW2_Slow_Swordsman", "MTW2_Swordsman", "MTW2_Fast_Swordsman"],
+    ["Longsword, c&t", "5", "3", "5", "45", "1", "0.45 x-radius, piercing", "MTW2_Slow_Swordsman", "MTW2_Swordsman", "MTW2_Fast_Swordsman"],
+    ["Light sword, cut", "4", "2", "4", "30", "0", "slashing", "MTW2_Slow_Swordsman_Slash", "MTW2_Swordsman_Slash", "MTW2_Fast_Swordsman_Slash"],
+    ["Arming sword, cut", "5", "3", "4", "45", "1", "0.45 x-radius, slashing", "MTW2_Slow_Swordsman_Slash", "MTW2_Swordsman_Slash", "MTW2_Fast_Swordsman_Slash"],
+    ["Archer’s mallet", "3", "1", "2", "30", "1", "0.35 x-radius", "MTW2_Slow_Mace", "MTW2_Mace", "MTW2_Fast_Mace"],
+    ["Club", "3", "2", "3", "45", "1", "", "MTW2_Slow_Mace", "MTW2_Mace", "MTW2_Fast_Mace"],
+    ["Falchion", "5", "2", "3", "45", "1", "slashing", "MTW2_Slow_Mace", "MTW2_Mace", "MTW2_Fast_Mace"],
+    ["War hammer", "2", "2", "3", "75", "2", "AP", "MTW2_Slow_Mace", "MTW2_Mace", "MTW2_Fast_Mace"],
+    ["Mace", "1", "2", "3", "60", "1", "0.35 x-radius, AP", "MTW2_Slow_Mace", "MTW2_Mace", "MTW2_Fast_Mace"],
+    ["Axe", "5", "2", "2", "60", "1", "0.35 x-radius", "MTW2_Slow_Mace", "MTW2_Mace", "MTW2_Fast_Mace"],
+    ["Spear", "4", "3", "5", "60", "1", "0.30 x-radius, light_spear, mount_effect +4", "MTW2_Slow_Spear (verify)", "MTW2_Spear", "MTW2_Fast_Spear"]
+  ],
+  "37": [
+    ["Estoc", "4", "4", "6", "45", "+1", "AP, 0.35 x-radius, mount_effect +1", "(not done)", "(not done)", "(not done)"],
+    ["Light sword", "7", "6", "6", "45", "+1", "0.35 x-radius, mount_effect +1", "MTW2_Slow_2HSwordsman", "MTW2_2HSwordsman", "MTW2_Fast_2HSwordsman (verify)"],
+    ["Claymore", "9", "6", "4", "75", "+1", "mount_effect +1", "MTW2_Slow_2HSwordsman", "MTW2_2HSwordsman", "MTW2_Fast_2HSwordsman (verify)"],
+    ["Sword", "8", "6", "6", "60", "+1", "mount_effect +1", "MTW2_Slow_2HSwordsman", "MTW2_2HSwordsman", "MTW2_Fast_2HSwordsman (verify)"],
+    ["Club", "6", "3", "3", "75", "+1", "mount_effect +1", "MTW2_Slow_2H_Axe", "MTW2_2H_Axe", "MTW2_Fast_2H_Axe"],
+    ["Pike", "2", "4", "1", "90", "+2", "mount_effect +2, spear, long_pike, defense halved (round down)", "MTW2_Slow_Pike", "MTW2__Pike", "MTW2_Fast_Pike (verify)"],
+    ["Spear", "5", "4", "2", "60", "+1", "mount_effect +2, spear", "MTW2_Slow_2H_Spear (verify)", "MTW2_2H_Spear", "MTW2_Fast_2H_Spear (verify)"],
+    ["Axe", "7", "4", "4", "90", "+2", "AP, mount_effect +1", "MTW2_Slow_2H_Axe", "MTW2_2H_Axe", "MTW2_Fast_2H_Axe"],
+    ["Pollhammer", "5", "5", "5", "75", "+2", "AP, mount_effect +2", "MTW2_Slow_2H_Poleaxe", "MTW2_2H_Poleaxe", "MTW2_Fast_2H_Poleaxe"],
+    ["Pollaxe", "6", "5", "5", "90", "+2", "AP, mount_effect +2", "MTW2_Slow_2H_Poleaxe", "MTW2_2H_Poleaxe", "MTW2_Fast_2H_Poleaxe"],
+    ["Improvised farm tool", "4", "4", "4", "105", "+2", "AP, mount_effect +2, already 'Rustic", "MTW2_Slow_Halberd_Secondary", "MTW2_Halberd_Secondary", "MTW2_Fast_Halberd_Secondary"],
+    ["Halberd", "6", "5", "5", "120", "+2", "AP, mount_effect +6", "MTW2_Slow_Halberd_Secondary", "MTW2_Halberd_Secondary", "MTW2_Fast_Halberd_Secondary"],
+    ["Billhook", "5", "5", "4", "90", "+2", "AP, mount_effect +4", "MTW2_Slow_Halberd_Secondary", "MTW2_Halberd_Secondary", "MTW2_Fast_Halberd_Secondary"],
+    ["Voulge", "6", "5", "4", "105", "+2", "AP, mount_effect +6", "MTW2_Slow_Halberd_Secondary", "MTW2_Halberd_Secondary", "MTW2_Fast_Halberd_Secondary"],
+    ["Swordstaff", "8", "5", "5", "75", "+1", "mount_effect +4", "MTW2_Slow_Halberd_Secondary", "MTW2_Halberd_Secondary", "MTW2_Fast_Halberd_Secondary"]
+  ],
+  "38": [
+    ["1H Melee w/ no shield", "+1", "", "", "-15", "", "For all melee weapons except knife."],
+    ["Mounted Charge w/ no shield", "+1", "", "", "-15", "", "For all mounted charge weapons."],
+    ["‘Rustic’, e.g. wood axe", "-1", "", "", "+15", "", ""],
+    ["Heavy weapon", "+1", "+1", "-1", "+15", "+1", "+0.05 x-radius."],
+    ["Kata/Multi-layer armor", "-1", "", "-1", "+15", "+2 additional heat for first extra layer +1 additional heat for second extra layer", ""]
+  ],
+  "39": [
+    ["Melee weapons on foot (non-spear/pike)", "", "", "", "", "", "Melee weapons on foot (non-spear/pike)", "", "", "", ""],
+    ["Exceptional Quality", "+1", "+4", "-30", "-2", "", "Masterwork Grade", "+3", "+2", "-15", "-1"],
+    ["Outstanding Quality", "+1", "+3", "-15", "-1", "", "Artisan Grade", "+2", "+1", "-15", "-1"],
+    ["Superior Quality", "0", "+2", "-15", "-1", "", "High Grade", "+1", "+1", "0", "0"],
+    ["Average Quality", "0", "0", "0", "0", "", "Common Grade", "0", "0", "0", "0"],
+    ["Inferior Quality", "-1", "-1", "+15", "0", "", "Munitions Grade", "0", "0", "0", "+1"],
+    ["Deficient Quality", "-1", "-2", "+15", "+1", "", "Poor Grade", "-1", "-1", "+15", "+1"],
+    ["Melee weapons on foot (spear or pike)", "", "", "", "", "", "Melee weapons on foot (spear or pike)", "", "", "", ""],
+    ["Exceptional Quality", "+1", "+3", "-30", "-2", "", "Masterwork Grade", "+2", "+1", "-15", "-1"],
+    ["Outstanding Quality", "+1", "+2", "-15", "-1", "", "Artisan Grade", "+1", "+1", "-15", "-1"],
+    ["Superior Quality", "0", "+1", "-15", "-1", "", "High Grade", "+1", "+1", "0", "0"],
+    ["Average Quality", "0", "0", "0", "0", "", "Common Grade", "0", "0", "0", "0"],
+    ["Inferior Quality", "-1", "-1", "+15", "0", "", "Munitions Grade", "0", "0", "0", "+1"],
+    ["Deficient Quality", "-1", "-2", "+15", "+1", "", "Poor Grade", "-1", "-1", "+15", "+1"]
+  ],
+  "40": [
+    ["Unarmored", "0", "0", "0", "0", "", "Fast(1)", "+3", "Light(1)", "0"],
+    ["Leather", "1", "1", "2", "1", "25", "Fast(1)", "+2", "Light(1)", "1"],
+    ["Gambeson", "2", "1", "2+1def", "2", "40", "Fast(1)", "+2", "Light(1)", "1"],
+    ["Leather Lamellar", "3", "1", "3", "2", "", "Fast(1)", "+2", "Light(1)", "1"],
+    ["Light Brigandine", "4", "2", "4", "4", "", "Med(2)", "+1", "Medium(2)", "2"],
+    ["Light Lamellar/Scale", "5", "2", "5", "4", "70", "Med(2)", "+1", "Medium(2)", "2"],
+    ["Partial Light Mail", "6", "2", "4", "3", "", "Med(2)", "+1", "Medium(2)", "2"],
+    ["Light Mail", "7", "2", "4+1def", "3", "70/55 vs missiles", "Med(2)", "+1", "Medium(2)", "2"],
+    ["Buff Coat", "8", "3", "5", "3", "", "Med(2)", "+1", "Medium(2)", "2"],
+    ["Lamellar/Scale", "9", "3", "7", "6", "100", "Med(2)", "+1", "Medium(2)", "3"],
+    ["Partial Heavy Mail", "10", "3", "6", "5", "", "Med(2)", "+1", "Medium(2)", "3"],
+    ["Heavy Mail", "11", "3", "6+1def", "5", "100/85 vs missiles", "Med(2)", "+1", "Medium(2)", "3"],
+    ["Brigandine", "12", "3", "6", "6", "", "Med(2)", "+1", "Medium(2)", "3"],
+    ["Splint, Coat of Plates", "13", "4", "8+1def", "6", "", "Med(2)", "+1", "Medium(2)", "4"],
+    ["Heavy Lamellar/Scale", "14", "4", "9", "7", "125", "Med(2)", "+1", "Medium(2)", "4"],
+    ["Heavy Brigandine", "15", "4", "8", "7", "", "Med(2)", "+1", "Medium(2)", "4"],
+    ["Partial Plate", "16", "4", "11", "7", "100-160", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Breastplate", "17", "4", "7", "3", "", "Fast(1)", "+1", "Light(1)", "2"],
+    ["Heavy Splint", "18", "5", "10+1def", "8", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Kataphract", "19", "5", "Special", "Special", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Late Lamellar", "19", "5", "11", "8", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Late Brigandine", "20", "5", "10", "7", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Full Plate", "21", "5", "13", "7", "160", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Improved Metallurgy", "22", "5", "+2", "", "", "", "", "", ""],
+    ["Gothic Plate", "23", "6", "15", "8", "185", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Renaissance Half Plate", "24", "6", "9", "4", "", "Med(2)", "+1", "Medium(2)", "3"],
+    ["Advanced Metallurgy", "25", "6", "+2", "", "", "", "", "", ""],
+    ["Renaissance 3Q Plate", "26", "6", "11", "5", "", "Med(2)", "0", "Medium(2)", "4"],
+    ["Greater Armor Thickness", "27", "6", "+2", "+1", "", "", "", "", ""],
+    ["Average over all armor upgrades:", "", "", "", "Yes", "", "Yes", "Yes", "Yes", "Yes"],
+    ["Round fractions of 0.5", "", "", "", "", "", "down", "up", "down", "do"]
+  ],
+  "41": [
+    ["Exceptional Quality", "+1", "-1", "+2", "", "Masterwork Grade", "+3", "-2", "+1"],
+    ["Outstanding Quality", "+1", "-1", "+1", "", "Artisan Grade", "+2", "-1", "+1"],
+    ["Superior Quality", "0", "0", "+1", "", "High Grade", "+1", "-1", "0"],
+    ["Average Quality", "0", "0", "0", "", "Common Grade", "0", "0", "0"],
+    ["Inferior Quality", "-1", "+1", "-1", "", "Munitions Grade", "0", "0", "0"],
+    ["Deficient Quality", "-1", "+1", "-1", "", "Poor Grade", "-1", "+1", "-1"]
+  ],
+  "42": [
+    ["Strapped to back", "", "", "+1", "Armor +1"],
+    ["Parrying dagger", "", "+2", "", "Attack delay -15"],
+    ["Archer’s / small buckler", "1", "+1", "+1", ""],
+    ["Buckler", "1", "+2", "", ""],
+    ["Small round", "3", "+1", "+1", ""],
+    ["Heater", "3", "+1", "+1", ""],
+    ["Large round", "5", "", "+2", "mov_speed_mod -0.1"],
+    ["Kite", "5", "", "+2", "mov_speed_mod -0.1"],
+    ["Pavise", "7", "-1", "+3", "mov_speed_mod -0.2"]
+  ],
+  "43": [
+    ["Masterwork Grade", "+2"],
+    ["Artisan Grade", "+1"],
+    ["High Grade", "+1"],
+    ["Common Grade", "0"],
+    ["Munitions Grade", "0"],
+    ["Poor Grade", "-1"]
+  ],
+  "44": [
+    ["Spear", "4", "3", "5", "60", "1", "0.30 x-radius, light_spear, mount_effect +4", "MTW2_Slow_Spear (verify)", "MTW2_Spear", "MTW2_Fast_Spear"]
+  ],
+  "45": [
+    ["Pike", "2", "4", "1", "90", "+2", "mount_effect +2, spear, long_pike, defense halved (round down)", "MTW2_Slow_Pike", "MTW2__Pike", "MTW2_Fast_Pike (verify)"],
+    ["Spear", "5", "4", "2", "60", "+1", "mount_effect +2, spear", "MTW2_Slow_2H_Spear (verify)", "MTW2_2H_Spear", "MTW2_Fast_2H_Spear (verify)"],
+    ["Improvised farm tool", "4", "4", "4", "105", "+2", "AP, mount_effect +2, already 'Rustic", "MTW2_Slow_Halberd_Secondary", "MTW2_Halberd_Secondary", "MTW2_Fast_Halberd_Secondary"],
+    ["Halberd", "6", "5", "5", "120", "+2", "AP, mount_effect +6", "MTW2_Slow_Halberd_Secondary", "MTW2_Halberd_Secondary", "MTW2_Fast_Halberd_Secondary"],
+    ["Billhook", "5", "5", "4", "90", "+2", "AP, mount_effect +4", "MTW2_Slow_Halberd_Secondary", "MTW2_Halberd_Secondary", "MTW2_Fast_Halberd_Secondary"],
+    ["Voulge", "6", "5", "4", "105", "+2", "AP, mount_effect +6", "MTW2_Slow_Halberd_Secondary", "MTW2_Halberd_Secondary", "MTW2_Fast_Halberd_Secondary"],
+    ["Swordstaff", "8", "5", "5", "75", "+1", "mount_effect +4", "MTW2_Slow_Halberd_Secondary", "MTW2_Halberd_Secondary", "MTW2_Fast_Halberd_Secondary"],
+    ["Halberd (phalanx)", "6", "5", "7", "120", "+2", "AP, mount_effect +2, light_spear, phalanx formation", "MTW2_Slow_Halberd_Primary (verify)", "MTW2_Halberd_Primary", "MTW2_Fast_Halberd_Primary (verify)"],
+    ["Billhook (phalanx)", "5", "5", "6", "90", "+2", "AP, light_spear, phalanx formation", "MTW2_Slow_Halberd_Primary (verify)", "MTW2_Halberd_Primary", "MTW2_Fast_Halberd_Primary (verify)"],
+    ["Voulge (phalanx)", "6", "5", "6", "105", "+2", "AP, mount_effect +2, light_spear, phalanx formation", "MTW2_Slow_Halberd_Primary (verify)", "MTW2_Halberd_Primary", "MTW2_Fast_Halberd_Primary (verify)"],
+    ["Swordstaff (phalanx)", "8", "5", "7", "75", "+1", "light_spear, phalanx formation", "MTW2_Slow_Halberd_Primary (verify)", "MTW2_Halberd_Primary", "MTW2_Fast_Halberd_Primary (verify)"]
+  ],
+  "46": [
+    ["1H Melee w/ no shield", "+1", "", "", "-15", "", "For all melee weapons except knife."],
+    ["Mounted Charge w/ no shield", "+1", "", "", "-15", "", "For all mounted charge weapons."],
+    ["‘Rustic’, e.g. wood axe", "-1", "", "", "+15", "", ""],
+    ["Heavy weapon", "+1", "+1", "-1", "+15", "+1", "+0.05 x-radius."],
+    ["Kata/Multi-layer armor", "-1", "", "-1", "+15", "+2 additional heat for first extra layer +1 additional heat for second extra layer", ""]
+  ],
+  "47": [
+    ["Melee weapons on foot (non-spear/pike)", "", "", "", "", "", "Melee weapons on foot (non-spear/pike)", "", "", "", ""],
+    ["Exceptional Quality", "+1", "+4", "-30", "-2", "", "Masterwork Grade", "+3", "+2", "-15", "-1"],
+    ["Outstanding Quality", "+1", "+3", "-15", "-1", "", "Artisan Grade", "+2", "+1", "-15", "-1"],
+    ["Superior Quality", "0", "+2", "-15", "-1", "", "High Grade", "+1", "+1", "0", "0"],
+    ["Average Quality", "0", "0", "0", "0", "", "Common Grade", "0", "0", "0", "0"],
+    ["Inferior Quality", "-1", "-1", "+15", "0", "", "Munitions Grade", "0", "0", "0", "+1"],
+    ["Deficient Quality", "-1", "-2", "+15", "+1", "", "Poor Grade", "-1", "-1", "+15", "+1"],
+    ["Melee weapons on foot (spear or pike)", "", "", "", "", "", "Melee weapons on foot (spear or pike)", "", "", "", ""],
+    ["Exceptional Quality", "+1", "+3", "-30", "-2", "", "Masterwork Grade", "+2", "+1", "-15", "-1"],
+    ["Outstanding Quality", "+1", "+2", "-15", "-1", "", "Artisan Grade", "+1", "+1", "-15", "-1"],
+    ["Superior Quality", "0", "+1", "-15", "-1", "", "High Grade", "+1", "+1", "0", "0"],
+    ["Average Quality", "0", "0", "0", "0", "", "Common Grade", "0", "0", "0", "0"],
+    ["Inferior Quality", "-1", "-1", "+15", "0", "", "Munitions Grade", "0", "0", "0", "+1"],
+    ["Deficient Quality", "-1", "-2", "+15", "+1", "", "Poor Grade", "-1", "-1", "+15", "+1"]
+  ],
+  "48": [
+    ["Unarmored", "0", "0", "0", "0", "", "Fast(1)", "+3", "Light(1)", "0"],
+    ["Leather", "1", "1", "2", "1", "25", "Fast(1)", "+2", "Light(1)", "1"],
+    ["Gambeson", "2", "1", "2+1def", "2", "40", "Fast(1)", "+2", "Light(1)", "1"],
+    ["Leather Lamellar", "3", "1", "3", "2", "", "Fast(1)", "+2", "Light(1)", "1"],
+    ["Light Brigandine", "4", "2", "4", "4", "", "Med(2)", "+1", "Medium(2)", "2"],
+    ["Light Lamellar/Scale", "5", "2", "5", "4", "70", "Med(2)", "+1", "Medium(2)", "2"],
+    ["Partial Light Mail", "6", "2", "4", "3", "", "Med(2)", "+1", "Medium(2)", "2"],
+    ["Light Mail", "7", "2", "4+1def", "3", "70/55 vs missiles", "Med(2)", "+1", "Medium(2)", "2"],
+    ["Buff Coat", "8", "3", "5", "3", "", "Med(2)", "+1", "Medium(2)", "2"],
+    ["Lamellar/Scale", "9", "3", "7", "6", "100", "Med(2)", "+1", "Medium(2)", "3"],
+    ["Partial Heavy Mail", "10", "3", "6", "5", "", "Med(2)", "+1", "Medium(2)", "3"],
+    ["Heavy Mail", "11", "3", "6+1def", "5", "100/85 vs missiles", "Med(2)", "+1", "Medium(2)", "3"],
+    ["Brigandine", "12", "3", "6", "6", "", "Med(2)", "+1", "Medium(2)", "3"],
+    ["Splint, Coat of Plates", "13", "4", "8+1def", "6", "", "Med(2)", "+1", "Medium(2)", "4"],
+    ["Heavy Lamellar/Scale", "14", "4", "9", "7", "125", "Med(2)", "+1", "Medium(2)", "4"],
+    ["Heavy Brigandine", "15", "4", "8", "7", "", "Med(2)", "+1", "Medium(2)", "4"],
+    ["Partial Plate", "16", "4", "11", "7", "100-160", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Breastplate", "17", "4", "7", "3", "", "Fast(1)", "+1", "Light(1)", "2"],
+    ["Heavy Splint", "18", "5", "10+1def", "8", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Kataphract", "19", "5", "Special", "Special", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Late Lamellar", "19", "5", "11", "8", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Late Brigandine", "20", "5", "10", "7", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Full Plate", "21", "5", "13", "7", "160", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Improved Metallurgy", "22", "5", "+2", "-", "", "", "", "", ""],
+    ["Gothic Plate", "23", "6", "15", "8", "185", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Renaissance Half Plate", "24", "6", "9", "4", "", "Med(2)", "+1", "Medium(2)", "3"],
+    ["Advanced Metallurgy", "25", "6", "+2", "-", "", "", "", "", ""],
+    ["Renaissance 3Q Plate", "26", "6", "11", "5", "", "Med(2)", "0", "Medium(2)", "4"],
+    ["Greater Armor Thickness", "27", "6", "+2", "+1", "", "", "", "", ""],
+    ["Average over all armor upgrades:", "", "", "", "Yes", "", "Yes", "Yes", "Yes", "Yes"],
+    ["Round fractions of 0.5", "", "", "", "", "", "down", "up", "down", "do"]
+  ],
+  "49": [
+    ["Exceptional Quality", "+1", "-1", "+2", "", "Masterwork Grade", "+3", "-2", "+1"],
+    ["Outstanding Quality", "+1", "-1", "+1", "", "Artisan Grade", "+2", "-1", "+1"],
+    ["Superior Quality", "0", "0", "+1", "", "High Grade", "+1", "-1", "0"],
+    ["Average Quality", "0", "0", "0", "", "Common Grade", "0", "0", "0"],
+    ["Inferior Quality", "-1", "+1", "-1", "", "Munitions Grade", "0", "0", "0"],
+    ["Deficient Quality", "-1", "+1", "-1", "", "Poor Grade", "-1", "+1", "-1"]
+  ],
+  "50": [
+    ["Strapped to back", "", "", "+1", "Armor +1"],
+    ["Parrying dagger", "", "+2", "", "Attack delay -15"],
+    ["Archer’s / small buckler", "1", "+1", "+1", ""],
+    ["Buckler", "1", "+2", "", ""],
+    ["Small round", "3", "+1", "+1", ""],
+    ["Heater", "3", "+1", "+1", ""],
+    ["Large round", "5", "", "+2", "mov_speed_mod -0.1"],
+    ["Kite", "5", "", "+2", "mov_speed_mod -0.1"],
+    ["Pavise", "7", "-1", "+3", "mov_speed_mod -0.2"]
+  ],
+  "51": [
+    ["Masterwork Grade", "+2"],
+    ["Artisan Grade", "+1"],
+    ["High Grade", "+1"],
+    ["Common Grade", "0"],
+    ["Munitions Grade", "0"],
+    ["Poor Grade", "-1"]
+  ],
+  "52": [
+    ["Javelin", "11", "55", "", "4 javelins (suggested)", "Area attack", "MTW2_Slow_Javelin (verify)", "MTW2_Javelin", "MTW2_Fast_Javelin"],
+    ["Short bow", "2", "110", "-1", "40 arrows", "Area attack, Simple Bow Type", "MTW2_Slow_Bowman", "MTW2_Bowman", "MTW2_Fast_Bowman"],
+    ["War bow", "3", "120", "-1", "35 arrows", "Area attack, Simple Bow Type", "MTW2_Slow_Bowman", "MTW2_Bowman", "MTW2_Fast_Bowman"],
+    ["Longbow", "4", "130", "", "30 arrows", "Area attack, Simple Bow Type", "MTW2_Slow_Bowman", "MTW2_Bowman", "MTW2_Fast_Bowman"],
+    ["Composite bow", "4", "140", "", "30 arrows", "Area attack, Composite Bow Type", "MTW2_Slow_Bowman", "MTW2_Bowman", "MTW2_Fast_Bowman"],
+    ["Wooden crossbow", "6", "100", "-2", "30 bolts", "Area attack", "MTW2_Slow_Crossbow (verify)", "MTW2_Crossbow", "MTW2_Fast_Crossbow"],
+    ["Light crossbow", "7", "130", "-2", "30 bolts", "Area attack", "MTW2_Slow_Crossbow (verify)", "MTW2_Crossbow", "MTW2_Fast_Crossbow"],
+    ["Composite crossbow", "8", "140", "-2", "25 bolts", "Area attack", "MTW2_Slow_Crossbow (verify)", "MTW2_Crossbow", "MTW2_Fast_Crossbow"],
+    ["Heavy composite crossbow", "10", "160", "-1", "20 bolts", "Area attack", "MTW2_Slow_Heavy_Crossbow (verify)", "MTW2_Heavy_Crossbow", "MTW2_Fast_Heavy_Crossbow (verify)"],
+    ["Pavise crossbow", "10", "160", "-1", "20 bolts", "Area attack", "MTW2_Slow_Pavise_Crossbow (verify)", "MTW2_Pavise_Crossbow", "MTW2_Fast_Pavise_Crossbow (verify)"],
+    ["Steel crossbow", "11", "170", "", "20 bolts", "Area attack", "MTW2_Slow_Steel_Crossbow (verify)", "MTW2_Steel_Crossbow", "MTW2_Fast_Steel_Crossbow (verify)"],
+    ["Pavise steel crossbow", "11", "170", "-1", "20 bolts", "Area attack", "MTW2_Slow_Pavise_Crossbow (verify)", "MTW2_Pavise_Crossbow", "MTW2_Fast_Pavise_Crossbow (verify)"],
+    ["Arbalest (steel crossbow)", "13", "180", "+1", "15 bolts", "Area attack", "MTW2_Slow_Steel_Crossbow (verify)", "MTW2_Steel_Crossbow", "MTW2_Fast_Steel_Crossbow (verify)"],
+    ["Handgonne", "16", "55", "-3", "12 bullets", "Area attack", "MTW2_Slow_Handgun (verify)", "MTW2_Handgun", "MTW2_Fast_Handgun (verify)"],
+    ["Pavise handgonne", "16", "55", "-3", "12 bullets", "Area attack", "MTW2_Slow_Handgun_Pavise (verify)", "MTW2_Handgun_Pavise", "MTW2_Fast_Handgun_Pavise (verify)"],
+    ["Early arquebus", "20", "80", "-2", "12 bullets", "Area attack, slowest arquebus reload", "MTW2_Slow_arqebus_3 (verify)", "MTW2_arqebus_3", "MTW2_Fast_arqebus_3"],
+    ["Arquebus", "26", "100", "-2", "12 bullets", "Area attack", "MTW2_Slow_arqebus_2 (verify)", "MTW2_arqebus_2", "MTW2_Fast_arqebus_2"],
+    ["Late arquebus", "32", "120", "-1", "12 bullets", "Area attack, quickest arquebus reload", "MTW2_Slow_arqebus (verify)", "MTW2_arqebus", "MTW2_Fast_arqebus"],
+    ["Turkish musket", "38", "130", "", "12 bullets", "Area attack", "MTW2_Slow_Musket_3 (verify)", "MTW2_Musket_3", "MTW2_Fast_Musket_3"],
+    ["Caliver", "38", "130", "", "12 bullets", "Area attack", "MTW2_Slow_Musket_3 (verify)", "MTW2_Musket_3", "MTW2_Fast_Musket_3"],
+    ["Heavy musket", "45", "140", "+1", "12 bullets", "Area attack", "MTW2_Slow_Musket (verify)", "MTW2_Musket", "MTW2_Fast_Musket (verify)"]
+  ],
+  "53": [
+    ["Exceptional Quality", "+1", "+1", "+1", "+1", "+1", "", "Masterwork Grade", "+30/+2", "+30/+2", "+15/+3", "+15/+0", "+15/+0"],
+    ["Outstanding Quality", "+1", "+1", "+1", "+1", "+1", "", "Artisan Grade", "+20/+1", "+20/+2", "+10/+2", "+10/+0", "+10/+0"],
+    ["Superior Quality", "0", "0", "0", "0", "0", "", "High Grade", "+10/+1", "+10/+1", "+5/+1", "+5/+0", "+5/+0"],
+    ["Average Quality", "0", "0", "0", "0", "0", "", "Common Grade", "0/0", "0/0", "0/0", "0/0", "0/0"],
+    ["Inferior Quality", "0", "0", "0", "0", "0", "", "Munitions Grade", "-10/-0", "-10/-0", "-5/-1", "-5/-0", "-5/-0"],
+    ["Deficient Quality", "-1", "-1", "-1", "-1", "-1", "", "Poor Grade", "-20/-1", "-20/-1", "-10/-2", "-10/-0", "-10/-0"]
+  ],
+  "55": [
+    ["Knife", "1", "1", "1", "0", "0", "0.30 x-radius", "MTW2_Slow_Knifeman (verify)", "MTW2_Knifeman", "MTW2_Fast_Knifeman (verify)"],
+    ["Rapier", "2", "2", "5", "0", "0", "0.30 x-radius, piercing", "MTW2_Slow_Rapier (verify)", "MTW2_Rapier", "MTW2_Fast_Rapier"],
+    ["Light sword, c&t", "3", "2", "5", "15", "0", "0.35 x-radius, piercing", "MTW2_Slow_Swordsman", "MTW2_Swordsman", "MTW2_Fast_Swordsman"],
+    ["Arming sword, c&t", "4", "3", "5", "30", "1", "piercing", "MTW2_Slow_Swordsman", "MTW2_Swordsman", "MTW2_Fast_Swordsman"],
+    ["Longsword, c&t", "5", "3", "5", "45", "1", "0.45 x-radius, piercing", "MTW2_Slow_Swordsman", "MTW2_Swordsman", "MTW2_Fast_Swordsman"],
+    ["Light sword, cut", "4", "2", "4", "30", "0", "slashing", "MTW2_Slow_Swordsman_Slash", "MTW2_Swordsman_Slash", "MTW2_Fast_Swordsman_Slash"],
+    ["Arming sword, cut", "5", "3", "4", "45", "1", "0.45 x-radius, slashing", "MTW2_Slow_Swordsman_Slash", "MTW2_Swordsman_Slash", "MTW2_Fast_Swordsman_Slash"],
+    ["Archer’s mallet", "3", "1", "2", "30", "1", "0.35 x-radius", "MTW2_Slow_Mace", "MTW2_Mace", "MTW2_Fast_Mace"],
+    ["Club", "3", "2", "3", "45", "1", "", "MTW2_Slow_Mace", "MTW2_Mace", "MTW2_Fast_Mace"],
+    ["Falchion", "5", "2", "3", "45", "1", "slashing", "MTW2_Slow_Mace", "MTW2_Mace", "MTW2_Fast_Mace"],
+    ["War hammer", "2", "2", "3", "75", "2", "AP", "MTW2_Slow_Mace", "MTW2_Mace", "MTW2_Fast_Mace"],
+    ["Mace", "1", "2", "3", "60", "1", "0.35 x-radius, AP", "MTW2_Slow_Mace", "MTW2_Mace", "MTW2_Fast_Mace"],
+    ["Axe", "5", "2", "2", "60", "1", "0.35 x-radius", "MTW2_Slow_Mace", "MTW2_Mace", "MTW2_Fast_Mace"],
+    ["Spear", "4", "3", "5", "60", "1", "0.30 x-radius, light_spear, mount_effect +4", "MTW2_Slow_Spear (verify)", "MTW2_Spear", "MTW2_Fast_Spear"]
+  ],
+  "56": [
+    ["1H Melee w/ no shield", "+1", "", "", "-15", "", "For all melee weapons except knife."],
+    ["Mounted Charge w/ no shield", "+1", "", "", "-15", "", "For all mounted charge weapons."],
+    ["‘Rustic’, e.g. wood axe", "-1", "", "", "+15", "", ""],
+    ["Heavy weapon", "+1", "+1", "-1", "+15", "+1", "+0.05 x-radius."],
+    ["Kata/Multi-layer armor", "-1", "", "-1", "+15", "+2 additional heat for first extra layer +1 additional heat for second extra layer", ""]
+  ],
+  "57": [
+    ["Melee weapons on foot (non-spear/pike)", "", "", "", "", "", "Melee weapons on foot (non-spear/pike)", "", "", "", ""],
+    ["Exceptional Quality", "+1", "+4", "-30", "-2", "", "Masterwork Grade", "+3", "+2", "-15", "-1"],
+    ["Outstanding Quality", "+1", "+3", "-15", "-1", "", "Artisan Grade", "+2", "+1", "-15", "-1"],
+    ["Superior Quality", "0", "+2", "-15", "-1", "", "High Grade", "+1", "+1", "0", "0"],
+    ["Average Quality", "0", "0", "0", "0", "", "Common Grade", "0", "0", "0", "0"],
+    ["Inferior Quality", "-1", "-1", "+15", "0", "", "Munitions Grade", "0", "0", "0", "+1"],
+    ["Deficient Quality", "-1", "-2", "+15", "+1", "", "Poor Grade", "-1", "-1", "+15", "+1"],
+    ["Melee weapons on foot (spear or pike)", "", "", "", "", "", "Melee weapons on foot (spear or pike)", "", "", "", ""],
+    ["Exceptional Quality", "+1", "+3", "-30", "-2", "", "Masterwork Grade", "+2", "+1", "-15", "-1"],
+    ["Outstanding Quality", "+1", "+2", "-15", "-1", "", "Artisan Grade", "+1", "+1", "-15", "-1"],
+    ["Superior Quality", "0", "+1", "-15", "-1", "", "High Grade", "+1", "+1", "0", "0"],
+    ["Average Quality", "0", "0", "0", "0", "", "Common Grade", "0", "0", "0", "0"],
+    ["Inferior Quality", "-1", "-1", "+15", "0", "", "Munitions Grade", "0", "0", "0", "+1"],
+    ["Deficient Quality", "-1", "-2", "+15", "+1", "", "Poor Grade", "-1", "-1", "+15", "+1"]
+  ],
+  "58": [
+    ["Unarmored", "0", "0", "0", "0", "", "Fast(1)", "+3", "Light(1)", "0"],
+    ["Leather", "1", "1", "2", "1", "25", "Fast(1)", "+2", "Light(1)", "1"],
+    ["Gambeson", "2", "1", "2+1def", "2", "40", "Fast(1)", "+2", "Light(1)", "1"],
+    ["Leather Lamellar", "3", "1", "3", "2", "", "Fast(1)", "+2", "Light(1)", "1"],
+    ["Light Brigandine", "4", "2", "4", "4", "", "Med(2)", "+1", "Medium(2)", "2"],
+    ["Light Lamellar/Scale", "5", "2", "5", "4", "70", "Med(2)", "+1", "Medium(2)", "2"],
+    ["Partial Light Mail", "6", "2", "4", "3", "", "Med(2)", "+1", "Medium(2)", "2"],
+    ["Light Mail", "7", "2", "4+1def", "3", "70/55 vs missiles", "Med(2)", "+1", "Medium(2)", "2"],
+    ["Buff Coat", "8", "3", "5", "3", "", "Med(2)", "+1", "Medium(2)", "2"],
+    ["Lamellar/Scale", "9", "3", "7", "6", "100", "Med(2)", "+1", "Medium(2)", "3"],
+    ["Partial Heavy Mail", "10", "3", "6", "5", "", "Med(2)", "+1", "Medium(2)", "3"],
+    ["Heavy Mail", "11", "3", "6+1def", "5", "100/85 vs missiles", "Med(2)", "+1", "Medium(2)", "3"],
+    ["Brigandine", "12", "3", "6", "6", "", "Med(2)", "+1", "Medium(2)", "3"],
+    ["Splint, Coat of Plates", "13", "4", "8+1def", "6", "", "Med(2)", "+1", "Medium(2)", "4"],
+    ["Heavy Lamellar/Scale", "14", "4", "9", "7", "125", "Med(2)", "+1", "Medium(2)", "4"],
+    ["Heavy Brigandine", "15", "4", "8", "7", "", "Med(2)", "+1", "Medium(2)", "4"],
+    ["Partial Plate", "16", "4", "11", "7", "100-160", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Breastplate", "17", "4", "7", "3", "", "Fast(1)", "+1", "Light(1)", "2"],
+    ["Heavy Splint", "18", "5", "10+1def", "8", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Kataphract", "19", "5", "Special", "Special", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Late Lamellar", "19", "5", "11", "8", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Late Brigandine", "20", "5", "10", "7", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Full Plate", "21", "5", "13", "7", "160", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Improved Metallurgy", "22", "5", "+2", "-", "", "", "", "", ""],
+    ["Gothic Plate", "23", "6", "15", "8", "185", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Renaissance Half Plate", "24", "6", "9", "4", "", "Med(2)", "+1", "Medium(2)", "3"],
+    ["Advanced Metallurgy", "25", "6", "+2", "-", "", "", "", "", ""],
+    ["Renaissance 3Q Plate", "26", "6", "11", "5", "", "Med(2)", "0", "Medium(2)", "4"],
+    ["Greater Armor Thickness", "27", "6", "+2", "+1", "", "", "", "", ""],
+    ["Average over all armor upgrades:", "", "", "", "Yes", "", "Yes", "Yes", "Yes", "Yes"],
+    ["Round fractions of 0.5", "", "", "", "", "", "down", "up", "down", "do"]
+  ],
+  "59": [
+    ["Exceptional Quality", "+1", "-1", "+2", "", "Masterwork Grade", "+3", "-2", "+1"],
+    ["Outstanding Quality", "+1", "-1", "+1", "", "Artisan Grade", "+2", "-1", "+1"],
+    ["Superior Quality", "0", "0", "+1", "", "High Grade", "+1", "-1", "0"],
+    ["Average Quality", "0", "0", "0", "", "Common Grade", "0", "0", "0"],
+    ["Inferior Quality", "-1", "+1", "-1", "", "Munitions Grade", "0", "0", "0"],
+    ["Deficient Quality", "-1", "+1", "-1", "", "Poor Grade", "-1", "+1", "-1"]
+  ],
+  "60": [
+    ["Strapped to back", "", "", "+1", "Armor +1"],
+    ["Parrying dagger", "", "+2", "", "Attack delay -15"],
+    ["Archer’s / small buckler", "1", "+1", "+1", ""],
+    ["Buckler", "1", "+2", "", ""],
+    ["Small round", "3", "+1", "+1", ""],
+    ["Heater", "3", "+1", "+1", ""],
+    ["Large round", "5", "", "+2", "mov_speed_mod -0.1"],
+    ["Kite", "5", "", "+2", "mov_speed_mod -0.1"],
+    ["Pavise", "7", "-1", "+3", "mov_speed_mod -0.2"]
+  ],
+  "61": [
+    ["Masterwork Grade", "+2"],
+    ["Artisan Grade", "+1"],
+    ["High Grade", "+1"],
+    ["Common Grade", "0"],
+    ["Munitions Grade", "0"],
+    ["Poor Grade", "-1"]
+  ],
+  "62": [
+    ["Javelin", "11", "55", "", "4 javelins (suggested)", "Area attack", "MTW2_Slow_Javelin (verify)", "MTW2_Javelin", "MTW2_Fast_Javelin"],
+    ["Short bow", "2", "140", "-1", "40 arrows", "Area attack, Simple Bow Type", "MTW2_Slow_Mass_Bowman", "MTW2_Mass_Bowman", "MTW2_Fast_Mass_Bowman"],
+    ["War bow", "3", "160", "-1", "35 arrows", "Area attack, Simple Bow Type", "MTW2_Slow_Mass_Bowman", "MTW2_Mass_Bowman", "MTW2_Fast_Mass_Bowman"],
+    ["Longbow", "4", "180", "", "30 arrows", "Area attack, Simple Bow Type", "MTW2_Slow_Mass_Bowman", "MTW2_Mass_Bowman", "MTW2_Fast_Mass_Bowman"],
+    ["Composite bow", "4", "190", "", "30 arrows", "Area attack, Composite Bow Type", "MTW2_Slow_Mass_Bowman", "MTW2_Mass_Bowman", "MTW2_Fast_Mass_Bowman"],
+    ["Wooden crossbow", "6", "100", "-2", "30 bolts", "Area attack", "MTW2_Slow_Crossbow (verify)", "MTW2_Crossbow", "MTW2_Fast_Crossbow"],
+    ["Light crossbow", "7", "130", "-2", "30 bolts", "Area attack", "MTW2_Slow_Crossbow (verify)", "MTW2_Crossbow", "MTW2_Fast_Crossbow"],
+    ["Composite crossbow", "8", "140", "-2", "25 bolts", "Area attack", "MTW2_Slow_Crossbow (verify)", "MTW2_Crossbow", "MTW2_Fast_Crossbow"],
+    ["Heavy composite crossbow", "10", "160", "-1", "20 bolts", "Area attack", "MTW2_Slow_Heavy_Crossbow (verify)", "MTW2_Heavy_Crossbow", "MTW2_Fast_Heavy_Crossbow (verify)"],
+    ["Pavise crossbow", "10", "160", "-1", "20 bolts", "Area attack", "MTW2_Slow_Pavise_Crossbow (verify)", "MTW2_Pavise_Crossbow", "MTW2_Fast_Pavise_Crossbow (verify)"],
+    ["Steel crossbow", "11", "170", "", "20 bolts", "Area attack", "MTW2_Slow_Steel_Crossbow (verify)", "MTW2_Steel_Crossbow", "MTW2_Fast_Steel_Crossbow (verify)"],
+    ["Pavise steel crossbow", "11", "170", "-1", "20 bolts", "Area attack", "MTW2_Slow_Pavise_Crossbow (verify)", "MTW2_Pavise_Crossbow", "MTW2_Fast_Pavise_Crossbow (verify)"],
+    ["Arbalest (steel crossbow)", "13", "180", "+1", "15 bolts", "Area attack", "MTW2_Slow_Steel_Crossbow (verify)", "MTW2_Steel_Crossbow", "MTW2_Fast_Steel_Crossbow (verify)"],
+    ["Handgonne", "16", "55", "-3", "12 bullets", "Area attack", "MTW2_Slow_Handgun (verify)", "MTW2_Handgun", "MTW2_Fast_Handgun (verify)"],
+    ["Pavise handgonne", "16", "55", "-3", "12 bullets", "Area attack", "MTW2_Slow_Handgun_Pavise (verify)", "MTW2_Handgun_Pavise", "MTW2_Fast_Handgun_Pavise (verify)"],
+    ["Early arquebus", "20", "80", "-2", "12 bullets", "Area attack, slowest arquebus reload", "MTW2_Slow_arqebus_3 (verify)", "MTW2_arqebus_3", "MTW2_Fast_arqebus_3"],
+    ["Arquebus", "26", "100", "-2", "12 bullets", "Area attack", "MTW2_Slow_arqebus_2 (verify)", "MTW2_arqebus_2", "MTW2_Fast_arqebus_2"],
+    ["Late arquebus", "32", "120", "-1", "12 bullets", "Area attack, quickest arquebus reload", "MTW2_Slow_arqebus (verify)", "MTW2_arqebus", "MTW2_Fast_arqebus"],
+    ["Turkish musket", "38", "130", "", "12 bullets", "Area attack", "MTW2_Slow_Musket_3 (verify)", "MTW2_Musket_3", "MTW2_Fast_Musket_3"],
+    ["Caliver", "38", "130", "", "12 bullets", "Area attack", "MTW2_Slow_Musket_3 (verify)", "MTW2_Musket_3", "MTW2_Fast_Musket_3"],
+    ["Heavy musket", "45", "140", "+1", "12 bullets", "Area attack", "MTW2_Slow_Musket (verify)", "MTW2_Musket", "MTW2_Fast_Musket (verify)"]
+  ],
+  "63": [
+    ["Exceptional Quality", "+1", "+1", "+1", "+1", "+1", "", "Masterwork Grade", "+30/+2", "+30/+2", "+15/+3", "+15/+0", "+15/+0"],
+    ["Outstanding Quality", "+1", "+1", "+1", "+1", "+1", "", "Artisan Grade", "+20/+1", "+20/+2", "+10/+2", "+10/+0", "+10/+0"],
+    ["Superior Quality", "0", "0", "0", "0", "0", "", "High Grade", "+10/+1", "+10/+1", "+5/+1", "+5/+0", "+5/+0"],
+    ["Average Quality", "0", "0", "0", "0", "0", "", "Common Grade", "0/0", "0/0", "0/0", "0/0", "0/0"],
+    ["Inferior Quality", "0", "0", "0", "0", "0", "", "Munitions Grade", "-10/-0", "-10/-0", "-5/-1", "-5/-0", "-5/-0"],
+    ["Deficient Quality", "-1", "-1", "-1", "-1", "-1", "", "Poor Grade", "-20/-1", "-20/-1", "-10/-2", "-10/-0", "-10/-0"]
+  ],
+  "65": [
+    ["Knife", "1", "1", "1", "0", "0", "0.30 x-radius", "MTW2_Slow_Knifeman (verify)", "MTW2_Knifeman", "MTW2_Fast_Knifeman (verify)"],
+    ["Rapier", "2", "2", "5", "0", "0", "0.30 x-radius, piercing", "MTW2_Slow_Rapier (verify)", "MTW2_Rapier", "MTW2_Fast_Rapier"],
+    ["Light sword, c&t", "3", "2", "5", "15", "0", "0.35 x-radius, piercing", "MTW2_Slow_Swordsman", "MTW2_Swordsman", "MTW2_Fast_Swordsman"],
+    ["Arming sword, c&t", "4", "3", "5", "30", "1", "piercing", "MTW2_Slow_Swordsman", "MTW2_Swordsman", "MTW2_Fast_Swordsman"],
+    ["Longsword, c&t", "5", "3", "5", "45", "1", "0.45 x-radius, piercing", "MTW2_Slow_Swordsman", "MTW2_Swordsman", "MTW2_Fast_Swordsman"],
+    ["Light sword, cut", "4", "2", "4", "30", "0", "slashing", "MTW2_Slow_Swordsman_Slash", "MTW2_Swordsman_Slash", "MTW2_Fast_Swordsman_Slash"],
+    ["Arming sword, cut", "5", "3", "4", "45", "1", "0.45 x-radius, slashing", "MTW2_Slow_Swordsman_Slash", "MTW2_Swordsman_Slash", "MTW2_Fast_Swordsman_Slash"],
+    ["Archer’s mallet", "3", "1", "2", "30", "1", "0.35 x-radius", "MTW2_Slow_Mace", "MTW2_Mace", "MTW2_Fast_Mace"],
+    ["Club", "3", "2", "3", "45", "1", "", "MTW2_Slow_Mace", "MTW2_Mace", "MTW2_Fast_Mace"],
+    ["Falchion", "5", "2", "3", "45", "1", "slashing", "MTW2_Slow_Mace", "MTW2_Mace", "MTW2_Fast_Mace"],
+    ["War hammer", "2", "2", "3", "75", "2", "AP", "MTW2_Slow_Mace", "MTW2_Mace", "MTW2_Fast_Mace"],
+    ["Mace", "1", "2", "3", "60", "1", "0.35 x-radius, AP", "MTW2_Slow_Mace", "MTW2_Mace", "MTW2_Fast_Mace"],
+    ["Axe", "5", "2", "2", "60", "1", "0.35 x-radius", "MTW2_Slow_Mace", "MTW2_Mace", "MTW2_Fast_Mace"],
+    ["Spear", "4", "3", "5", "60", "1", "0.30 x-radius, light_spear, mount_effect +4", "MTW2_Slow_Spear (verify)", "MTW2_Spear", "MTW2_Fast_Spear"]
+  ],
+  "66": [
+    ["1H Melee w/ no shield", "+1", "", "", "-15", "", "For all melee weapons except knife."],
+    ["Mounted Charge w/ no shield", "+1", "", "", "-15", "", "For all mounted charge weapons."],
+    ["‘Rustic’, e.g. wood axe", "-1", "", "", "+15", "", ""],
+    ["Heavy weapon", "+1", "+1", "-1", "+15", "+1", "+0.05 x-radius."],
+    ["Kata/Multi-layer armor", "-1", "", "-1", "+15", "+2 additional heat for first extra layer +1 additional heat for second extra layer", ""]
+  ],
+  "67": [
+    ["Melee weapons on foot (non-spear/pike)", "", "", "", "", "", "Melee weapons on foot (non-spear/pike)", "", "", "", ""],
+    ["Exceptional Quality", "+1", "+4", "-30", "-2", "", "Masterwork Grade", "+3", "+2", "-15", "-1"],
+    ["Outstanding Quality", "+1", "+3", "-15", "-1", "", "Artisan Grade", "+2", "+1", "-15", "-1"],
+    ["Superior Quality", "0", "+2", "-15", "-1", "", "High Grade", "+1", "+1", "0", "0"],
+    ["Average Quality", "0", "0", "0", "0", "", "Common Grade", "0", "0", "0", "0"],
+    ["Inferior Quality", "-1", "-1", "+15", "0", "", "Munitions Grade", "0", "0", "0", "+1"],
+    ["Deficient Quality", "-1", "-2", "+15", "+1", "", "Poor Grade", "-1", "-1", "+15", "+1"],
+    ["Melee weapons on foot (spear or pike)", "", "", "", "", "", "Melee weapons on foot (spear or pike)", "", "", "", ""],
+    ["Exceptional Quality", "+1", "+3", "-30", "-2", "", "Masterwork Grade", "+2", "+1", "-15", "-1"],
+    ["Outstanding Quality", "+1", "+2", "-15", "-1", "", "Artisan Grade", "+1", "+1", "-15", "-1"],
+    ["Superior Quality", "0", "+1", "-15", "-1", "", "High Grade", "+1", "+1", "0", "0"],
+    ["Average Quality", "0", "0", "0", "0", "", "Common Grade", "0", "0", "0", "0"],
+    ["Inferior Quality", "-1", "-1", "+15", "0", "", "Munitions Grade", "0", "0", "0", "+1"],
+    ["Deficient Quality", "-1", "-2", "+15", "+1", "", "Poor Grade", "-1", "-1", "+15", "+1"]
+  ],
+  "68": [
+    ["Unarmored", "0", "0", "0", "0", "", "Fast(1)", "+3", "Light(1)", "0"],
+    ["Leather", "1", "1", "2", "1", "25", "Fast(1)", "+2", "Light(1)", "1"],
+    ["Gambeson", "2", "1", "2+1 def", "2", "40", "Fast(1)", "+2", "Light(1)", "1"],
+    ["Leather Lamellar", "3", "1", "3", "2", "", "Fast(1)", "+2", "Light(1)", "1"],
+    ["Light Brigandine", "4", "2", "4", "4", "", "Med(2)", "+1", "Medium(2)", "2"],
+    ["Light Lamellar/Scale", "5", "2", "5", "4", "70", "Med(2)", "+1", "Medium(2)", "2"],
+    ["Partial Light Mail", "6", "2", "4", "3", "", "Med(2)", "+1", "Medium(2)", "2"],
+    ["Light Mail", "7", "2", "4+1 def", "3", "70/55 vs missiles", "Med(2)", "+1", "Medium(2)", "2"],
+    ["Buff Coat", "8", "3", "5", "3", "", "Med(2)", "+1", "Medium(2)", "2"],
+    ["Lamellar/Scale", "9", "3", "7", "6", "100", "Med(2)", "+1", "Medium(2)", "3"],
+    ["Partial Heavy Mail", "10", "3", "6", "5", "", "Med(2)", "+1", "Medium(2)", "3"],
+    ["Heavy Mail", "11", "3", "6+1 def", "5", "100/85 vs missiles", "Med(2)", "+1", "Medium(2)", "3"],
+    ["Brigandine", "12", "3", "6", "6", "", "Med(2)", "+1", "Medium(2)", "3"],
+    ["Splint, Coat of Plates", "13", "4", "8+1 def", "6", "", "Med(2)", "+1", "Medium(2)", "4"],
+    ["Heavy Lamellar/Scale", "14", "4", "9", "7", "125", "Med(2)", "+1", "Medium(2)", "4"],
+    ["Heavy Brigandine", "15", "4", "8", "7", "", "Med(2)", "+1", "Medium(2)", "4"],
+    ["Partial Plate", "16", "4", "11", "7", "100-160", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Breastplate", "17", "4", "7", "3", "", "Fast(1)", "+1", "Light(1)", "2"],
+    ["Heavy Splint", "18", "5", "10+1 def", "8", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Kataphract", "19", "5", "Special", "Special", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Late Lamellar", "19", "5", "11", "8", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Late Brigandine", "20", "5", "10", "7", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Full Plate", "21", "5", "13", "7", "160", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Improved Metallurgy", "22", "5", "+2", "-", "", "", "", "", ""],
+    ["Gothic Plate", "23", "6", "15", "8", "185", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Renaissance Half Plate", "24", "6", "9", "4", "", "Med(2)", "+1", "Medium(2)", "3"],
+    ["Advanced Metallurgy", "25", "6", "+2", "-", "", "", "", "", ""],
+    ["Renaissance 3Q Plate", "26", "6", "11", "5", "", "Med(2)", "0", "Medium(2)", "4"],
+    ["Greater Armor Thickness", "27", "6", "+2", "+1", "", "", "", "", ""],
+    ["Average over all armor upgrades:", "", "", "", "Yes", "", "Yes", "Yes", "Yes", "Yes"],
+    ["Round fractions of 0.5", "", "", "", "", "", "down", "up", "down", "do"]
+  ],
+  "69": [
+    ["Exceptional Quality", "+1", "-1", "+2", "", "Masterwork Grade", "+3", "-2", "+1"],
+    ["Outstanding Quality", "+1", "-1", "+1", "", "Artisan Grade", "+2", "-1", "+1"],
+    ["Superior Quality", "0", "0", "+1", "", "High Grade", "+1", "-1", "0"],
+    ["Average Quality", "0", "0", "0", "", "Common Grade", "0", "0", "0"],
+    ["Inferior Quality", "-1", "+1", "-1", "", "Munitions Grade", "0", "0", "0"],
+    ["Deficient Quality", "-1", "+1", "-1", "", "Poor Grade", "-1", "+1", "-1"]
+  ],
+  "70": [
+    ["Strapped to back", "", "", "+1", "Armor +1"],
+    ["Parrying dagger", "", "+2", "", "Attack delay -15"],
+    ["Archer’s / small buckler", "1", "+1", "+1", ""],
+    ["Buckler", "1", "+2", "", ""],
+    ["Small round", "3", "+1", "+1", ""],
+    ["Heater", "3", "+1", "+1", ""],
+    ["Large round", "5", "", "+2", "mov_speed_mod -0.1"],
+    ["Kite", "5", "", "+2", "mov_speed_mod -0.1"],
+    ["Pavise", "7", "-1", "+3", "mov_speed_mod -0.2"]
+  ],
+  "71": [
+    ["Masterwork Grade", "+2"],
+    ["Artisan Grade", "+1"],
+    ["High Grade", "+1"],
+    ["Common Grade", "0"],
+    ["Munitions Grade", "0"],
+    ["Poor Grade", "-1"]
+  ],
+  "72": [
+    ["Light sword, cut & thrust", "3", "4", "5", "30", "0", "Piercing", "MTW2_HR_Sword"],
+    ["Arming sword, cut & thrust", "4", "5", "5", "45", "+1", "Piercing", "MTW2_HR_Sword"],
+    ["Long sword, cut & thrust", "5", "5", "5", "60", "+1", "Piercing", "MTW2_HR_Sword"],
+    ["Light sword, cutting", "4", "4", "4", "45", "0", "Slashing", "MTW2_HR_Sword_Slash"],
+    ["Arming sword, cutting", "5", "5", "4", "60", "+1", "Slashing", "MTW2_HR_Sword_Slash"],
+    ["Horseman’s hammer", "1", "4", "3", "75", "+2", "AP", "MTW2_HR_Mace"],
+    ["Horseman’s mace", "0", "4", "3", "60", "+1", "AP", "MTW2_HR_Mace"],
+    ["Horseman’s axe", "5", "4", "2", "75", "+2", "", "MTW2_HR_Mace"]
+  ],
+  "73": [
+    ["Exceptional Quality", "+3", "+1", "-30", "-2", "", "Masterwork Grade", "+4", "+1", "-15", "-1"],
+    ["Outstanding Quality", "+3", "+1", "-15", "-1", "", "Artisan Grade", "+3", "0", "-15", "-1"],
+    ["Superior Quality", "+1", "0", "-15", "-1", "", "High Grade", "+2", "0", "0", "0"],
+    ["Average Quality", "+1", "−1", "0", "0", "", "Common Grade", "+1", "−1", "0", "0"],
+    ["Inferior Quality", "0", "−2", "+15", "0", "", "Munitions Grade", "+1", "−1", "0", "+1"],
+    ["Deficient Quality", "0", "−2", "+15", "+1", "", "Poor Grade", "0", "−2", "+15", "+1"]
+  ],
+  "74": [
+    ["Spear", "2", "6", "45", "0", "30", "Large round or kite shield: −1 attack.", "MTW2_HR_Spea.r"],
+    ["Non-couched light lance", "3", "7", "60", "+1", "45", "Large round or kite shield: −1 attack.", "MTW2_HR_Spear"],
+    ["Couched light lance", "1", "11", "90", "+1", "60", "Large round or kite shield: −1 attack.", "MTW2_HR_Lance"],
+    ["Couched lance", "0", "13", "105", "+2", "60", "Large round or kite shield: −1 attack.", "MTW2_HR_Lance"],
+    ["Braced lance", "0", "14", "105", "+2", "60", "Must start in Full Plate or Gothic Plate. Large round or kite shield: −1 attack.", "MTW2_HR_Lance"],
+    ["Heavy lance", "0", "15", "120", "+3", "60", "No shield allowed.", "MTW2_HR_Lance"]
+  ],
+  "75": [
+    ["Exceptional Quality", "+2", "+1", "-30", "-2", "", "Masterwork Grade", "+4", "+1", "-15", "-1"],
+    ["Outstanding Quality", "+2", "+1", "-15", "-1", "", "Artisan Grade", "+3", "0", "-15", "-1"],
+    ["Superior Quality", "+1", "0", "-15", "-1", "", "High Grade", "+2", "0", "0", "0"],
+    ["Average Quality", "+1", "−1", "0", "0", "", "Common Grade", "+1", "−1", "0", "0"],
+    ["Inferior Quality", "0", "−2", "+15", "0", "", "Munitions Grade", "+1", "−1", "0", "+1"],
+    ["Deficient Quality", "0", "−2", "+15", "+1", "", "Poor Grade", "0", "−2", "+15", "+1"]
+  ],
+  "76": [
+    ["1H Melee w/ no shield", "+1", "", "", "-15", "", "For all melee weapons except knife."],
+    ["Mounted Charge w/ no shield", "+1", "", "", "-15", "", "For all mounted charge weapons."],
+    ["‘Rustic’, e.g. wood axe", "-1", "", "", "+15", "", ""],
+    ["Heavy weapon", "+1", "+1", "-1", "+15", "+1", "+0.05 x-radius."],
+    ["Kata/Multi-layer armor", "-1", "", "-1", "+15", "+2 additional heat for first extra layer +1 additional heat for second extra layer", ""]
+  ],
+  "77": [
+    ["Unarmored", "0", "0", "0", "0", "", "Fast(1)", "0", "Light(1)", "0"],
+    ["Leather", "1", "1", "2", "1", "25", "Fast(1)", "0", "Light(1)", "1"],
+    ["Gambeson", "2", "1", "2+1def", "2", "40", "Fast(1)", "0", "Light(1)", "1"],
+    ["Leather Lamellar", "3", "1", "3", "2", "", "Fast(1)", "0", "Light(1)", "1"],
+    ["Light Brigandine", "4", "2", "4", "4", "", "Med(2)", "0", "Medium(2)", "2"],
+    ["Light Lamellar/Scale", "5", "2", "5", "4", "70", "Med(2)", "0", "Medium(2)", "2"],
+    ["Partial Light Mail", "6", "2", "4", "3", "", "Med(2)", "0", "Medium(2)", "2"],
+    ["Light Mail", "7", "2", "4+1def", "3", "70/55 vs missiles", "Med(2)", "0", "Medium(2)", "2"],
+    ["Buff Coat", "8", "3", "5", "3", "", "Med(2)", "0", "Medium(2)", "2"],
+    ["Lamellar/Scale", "9", "3", "7", "6", "100", "Med(2)", "0", "Medium(2)", "3"],
+    ["Partial Heavy Mail", "10", "3", "6", "5", "", "Med(2)", "0", "Medium(2)", "3"],
+    ["Heavy Mail", "11", "3", "6+1def", "5", "100/85 vs missiles", "Med(2)", "0", "Medium(2)", "3"],
+    ["Brigandine", "12", "3", "6", "6", "", "Med(2)", "0", "Medium(2)", "3"],
+    ["Splint, Coat of Plates", "13", "4", "8+1def", "6", "", "Med(2)", "0", "Medium(2)", "4"],
+    ["Heavy Lamellar/Scale", "14", "4", "9", "7", "125", "Med(2)", "0", "Medium(2)", "4"],
+    ["Heavy Brigandine", "15", "4", "8", "7", "", "Med(2)", "0", "Medium(2)", "4"],
+    ["Partial Plate", "16", "4", "11", "7", "100-160", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Breastplate", "17", "4", "7", "3", "", "Fast(1)", "0", "Light(1)", "2"],
+    ["Heavy Splint", "18", "5", "10+1def", "8", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Kataphract", "19", "5", "Special", "Special", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Late Lamellar", "19", "5", "11", "8", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Late Brigandine", "20", "5", "10", "7", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Full Plate", "21", "5", "13", "7", "160", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Improved Metallurgy", "22", "5", "+2", "-", "", "", "", "", ""],
+    ["Gothic Plate", "23", "6", "15", "8", "185", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Renaissance Half Plate", "24", "6", "9", "4", "", "Med(2)", "0", "Medium(2)", "3"],
+    ["Advanced Metallurgy", "25", "6", "+2", "-", "", "", "", "", ""],
+    ["Renaissance 3Q Plate", "26", "6", "11", "5", "", "Med(2)", "0", "Medium(2)", "4"],
+    ["Greater Armor Thickness", "27", "6", "+2", "+1", "", "", "", "", ""],
+    ["Average over all armor upgrades:", "", "", "", "Yes", "", "Yes", "Yes", "Yes", "Yes"],
+    ["Round fractions of 0.5", "", "", "", "", "", "down", "up", "down", "do"]
+  ],
+  "78": [
+    ["Exceptional Quality", "+1", "-1", "0", "", "Masterwork Grade", "+3", "-2", "0"],
+    ["Outstanding Quality", "+1", "-1", "0", "", "Artisan Grade", "+2", "-1", "0"],
+    ["Superior Quality", "0", "0", "0", "", "High Grade", "+1", "-1", "0"],
+    ["Average Quality", "0", "0", "0", "", "Common Grade", "0", "0", "0"],
+    ["Inferior Quality", "-1", "+1", "0", "", "Munitions Grade", "0", "0", "0"],
+    ["Deficient Quality", "-1", "+1", "0", "", "Poor Grade", "-1", "+1", "0"]
+  ],
+  "79": [
+    ["Strapped to back", "", "", "+1", "Armor +1"],
+    ["Small buckler", "1", "+1", "+1", ""],
+    ["Buckler", "2", "+1", "+1", ""],
+    ["Small round", "3", "", "+2", ""],
+    ["Heater", "3", "", "+2", ""],
+    ["Large round", "5", "−1", "+3", "Mounted charge weapon attack −1"],
+    ["Kite", "5", "−1", "+3", "Mounted charge weapon attack −1"]
+  ],
+  "80": [
+    ["Masterwork Grade", "+2"],
+    ["Artisan Grade", "+1"],
+    ["High Grade", "+1"],
+    ["Common Grade", "0"],
+    ["Munitions Grade", "0"],
+    ["Poor Grade", "-1"]
+  ],
+  "81": [
+    ["french armored horse", "heavy_horse", "0.85", "+8", "8.0", "+6", "-1", "Heavy", "", "0.55"],
+    ["armored horse", "heavy_horse", "0.85", "+8", "7.5", "+6", "-1", "Heavy", "", "0.55"],
+    ["cataphract horse", "heavy_horse", "0.75", "+7", "6.5", "+7", "-1", "Heavy", "", "0.55"],
+    ["russian armored horse", "heavy_horse", "0.9", "+6", "7", "+6", "-1", "Heavy", "", "0.55"],
+    ["mamluk armored horse", "heavy_horse", "0.9", "+6", "7", "+6", "-1", "Heavy", "", "0.55"],
+    ["eastern armored horse (ME)", "heavy_horse", "0.85", "+5", "6.5", "+5", "-1", "Heavy", "", "0.5"],
+    ["early eastern armored horse", "heavy_horse", "0.8", "+4", "6", "+5", "-1", "Heavy", "", "0.5"],
+    ["french mailed horse", "heavy_horse", "0.95", "+4", "7.5", "+5", "-1", "Heavy", "", "0.5"],
+    ["mailed horse", "heavy_horse", "0.95", "+4", "7", "+5", "-1", "Heavy", "", "0.5"],
+    ["mongol armored horse", "heavy_horse", "0.9", "+4", "6", "+4", "-1", "Heavy", "", "0.5"],
+    ["russian barded horse", "heavy_horse", "1", "+4", "6.5", "+4", "-1", "Heavy", "", "0.5"],
+    ["eastern barded horse", "heavy_horse", "1", "+3", "6", "+3", "-1", "Heavy", "", "0.5"],
+    ["byzantine barded horse", "horse", "0.9", "+3", "6.5", "+3", "0", "Medium", "", "0.5"],
+    ["french barded horse", "horse", "0.95", "+2", "7", "+3", "0", "Medium", "", "0.5"],
+    ["barded horse", "horse", "0.95", "+2", "6.5", "+3", "0", "Medium", "", "0.5"],
+    ["early barded horse", "horse", "0.95", "+2", "6", "+3", "0", "Medium", "", "0.5"],
+    ["destrier horse", "horse", "0.95", "", "5.5", "+2", "0", "Medium", "", "0.5"],
+    ["late heavy horse", "fast horse", "0.95", "", "5", "+1", "+1", "Medium", "", "0.5"],
+    ["heavy horse", "horse", "1", "", "5", "+1", "0", "Medium", "", "0.5"],
+    ["early heavy horse", "horse", "1", "", "4.5", "+1", "0", "Medium", "", "0.45"],
+    ["mongol heavy horse", "horse", "1", "", "4", "0", "0", "Medium", "hardy", "0.45"],
+    ["spanish horse", "fast_horse", "1.05", "", "3.5", "-1", "+1", "Light", "hardy", "0.45"],
+    ["eastern horse", "fast_horse", "1", "", "3.5", "-1", "+1", "Light", "hardy", "0.45"],
+    ["medium horse", "fast_horse", "0.95", "", "3.5", "0", "+1", "Light", "", "0.45"],
+    ["pony", "horse", "0.95", "", "2", "0", "0", "Light", "", "0.35"],
+    ["fast pony", "fast_horse", "0.95", "", "2", "0", "+1", "Light", "", "0.35"],
+    ["mongol fast pony", "fast_horse", "0.90", "", "2", "-2", "0", "Light", "hardy", "0.35"],
+    ["camel", "camel", "1", "", "5", "-2", "-1", "Medium", "hardy", "0.5"]
+  ],
+  "82": [
+    ["All ponies", "shuffle_backward", "0", "0", "0", "0", "0", "0", ""],
+    ["HA/Javelin", "shuffle_backward", "0", "N/A", "0", "+0.1", "−1", "−2", ""],
+    ["Lancer", "shuffle_backward", "−1", "+4", "0", "+0.05", "+0.5", "−1", ""],
+    ["Charger", "idle", "0", "+1", "+1", "0", "0", "0", "+1"],
+    ["Brawler", "shuffle_forward", "+1", "−2", "+2", "−0.1", "−0.5", "+2", "+2"]
+  ],
+  "83": [
+    ["Javelin", "11", "55", "", "6 javelins (suggested)", "Area attack", "MTW2_HR_Javelin"],
+    ["Short bow", "2", "80", "−1", "55 arrows", "Area attack, Simple Bow Type", "MTW2_HR_Bow"],
+    ["War bow", "3", "80", "−1", "50 arrows", "Area attack, Simple Bow Type", "MTW2_HR_Bow"],
+    ["Composite bow", "4", "80", "", "45 arrows", "Area attack, Composite Bow Type", "MTW2_HR_Bow"],
+    ["Light crossbow", "7", "100", "−2", "45 bolts", "Area attack", "MTW2_HR_Crossbow"],
+    ["Early cavalry pistol", "8", "45", "−4", "4 bullets", "Area attack", "MTW2_HR_Pistol, maximum reload speed represents a brace of pistols"],
+    ["Cavalry pistol", "10", "50", "−4", "4 bullets", "Area attack", "MTW2_HR_Pistol, maximum reload speed represents a brace of pistols"],
+    ["Arquebus", "14", "90", "−2", "18 bullets", "Area attack", "MTW2_HR_Arqebus"],
+    ["Camel gun", "22", "120", "−1", "18 bullets", "Area attack", "MTW2_HR_Arqebus_Heavy"]
+  ],
+  "84": [
+    ["Exceptional Quality", "+1", "+1", "+1", "+1", "+1", "", "Masterwork Grade", "+30 / +2", "+30 / +2", "+15 / +3", "+15 / +0", "+15 / +0"],
+    ["Outstanding Quality", "+1", "+1", "+1", "+1", "+1", "", "Artisan Grade", "+20 / +1", "+20 / +2", "+10 / +2", "+10 / +0", "+10 / +0"],
+    ["Superior Quality", "0", "0", "0", "0", "0", "", "High Grade", "+10 / +1", "+10 / +1", "+5 / +1", "+5 / +0", "+5 / +0"],
+    ["Average Quality", "0", "0", "0", "0", "0", "", "Common Grade", "0 / 0", "0 / 0", "0 / 0", "0 / 0", "0 / 0"],
+    ["Inferior Quality", "0", "0", "0", "0", "0", "", "Munitions Grade", "-10 / -0", "-10 / -0", "-5 / -1", "-5 / -0", "-5 / -0"],
+    ["Deficient Quality", "-1", "-1", "-1", "-1", "-1", "", "Poor Grade", "-20 / -1", "-20 / -1", "-10 / -2", "-10 / -0", "-10 / -0"]
+  ],
+  "86": [
+    ["Light sword, cut & thrust", "3", "4", "5", "30", "0", "Piercing", "MTW2_HR_Sword"],
+    ["Arming sword, cut & thrust", "4", "5", "5", "45", "+1", "Piercing", "MTW2_HR_Sword"],
+    ["Long sword, cut & thrust", "5", "5", "5", "60", "+1", "Piercing", "MTW2_HR_Sword"],
+    ["Light sword, cutting", "4", "4", "4", "45", "0", "Slashing", "MTW2_HR_Sword_Slash"],
+    ["Arming sword, cutting", "5", "5", "4", "60", "+1", "Slashing", "MTW2_HR_Sword_Slash"],
+    ["Horseman’s hammer", "1", "4", "3", "75", "+2", "AP", "MTW2_HR_Mace"],
+    ["Horseman’s mace", "0", "4", "3", "60", "+1", "AP", "MTW2_HR_Mace"],
+    ["Horseman’s axe", "5", "4", "2", "75", "+2", "", "MTW2_HR_Mace"]
+  ],
+  "87": [
+    ["Exceptional Quality", "+3", "+1", "-30", "-2", "", "Masterwork Grade", "+4", "+1", "-15", "-1"],
+    ["Outstanding Quality", "+3", "+1", "-15", "-1", "", "Artisan Grade", "+3", "0", "-15", "-1"],
+    ["Superior Quality", "+1", "0", "-15", "-1", "", "High Grade", "+2", "0", "0", "0"],
+    ["Average Quality", "+1", "−1", "0", "0", "", "Common Grade", "+1", "−1", "0", "0"],
+    ["Inferior Quality", "0", "−2", "+15", "0", "", "Munitions Grade", "+1", "−1", "0", "+1"],
+    ["Deficient Quality", "0", "−2", "+15", "+1", "", "Poor Grade", "0", "−2", "+15", "+1"]
+  ],
+  "88": [
+    ["Spear", "2", "6", "45", "0", "30", "Large round or kite shield: −1 attack.", "MTW2_HR_Spea.r"],
+    ["Non-couched light lance", "3", "7", "60", "+1", "45", "Large round or kite shield: −1 attack.", "MTW2_HR_Spear"],
+    ["Couched light lance", "1", "11", "90", "+1", "60", "Large round or kite shield: −1 attack.", "MTW2_HR_Lance"],
+    ["Couched lance", "0", "13", "105", "+2", "60", "Large round or kite shield: −1 attack.", "MTW2_HR_Lance"],
+    ["Braced lance", "0", "14", "105", "+3", "60", "Must start in Full Plate or Gothic Plate. Large round or kite shield: −1 attack.", "MTW2_HR_Lance"],
+    ["Heavy lance", "0", "15", "120", "+3", "60", "No shield allowed.", "MTW2_HR_Lance"]
+  ],
+  "89": [
+    ["Exceptional Quality", "+2", "+1", "-30", "-2", "", "Masterwork Grade", "+4", "+1", "-15", "-1"],
+    ["Outstanding Quality", "+2", "+1", "-15", "-1", "", "Artisan Grade", "+3", "0", "-15", "-1"],
+    ["Superior Quality", "+1", "0", "-15", "-1", "", "High Grade", "+2", "0", "0", "0"],
+    ["Average Quality", "+1", "−1", "0", "0", "", "Common Grade", "+1", "−1", "0", "0"],
+    ["Inferior Quality", "0", "−2", "+15", "0", "", "Munitions Grade", "+1", "−1", "0", "+1"],
+    ["Deficient Quality", "0", "−2", "+15", "+1", "", "Poor Grade", "0", "−2", "+15", "+1"]
+  ],
+  "90": [
+    ["1H Melee w/ no shield", "+1", "", "", "-15", "", "For all melee weapons except knife."],
+    ["Mounted Charge w/ no shield", "+1", "", "", "-15", "", "For all mounted charge weapons."],
+    ["‘Rustic’, e.g. wood axe", "-1", "", "", "+15", "", ""],
+    ["Heavy weapon", "+1", "+1", "-1", "+15", "+1", "+0.05 x-radius."],
+    ["Kata/Multi-layer armor", "-1", "", "-1", "+15", "+2 additional heat for first extra layer +1 additional heat for second extra layer", ""]
+  ],
+  "91": [
+    ["Unarmored", "0", "0", "0", "0", "", "Fast(1)", "0", "Light(1)", "0"],
+    ["Leather", "1", "1", "2", "1", "25", "Fast(1)", "0", "Light(1)", "1"],
+    ["Gambeson", "2", "1", "2+1def", "2", "40", "Fast(1)", "0", "Light(1)", "1"],
+    ["Leather Lamellar", "3", "1", "3", "2", "", "Fast(1)", "0", "Light(1)", "1"],
+    ["Light Brigandine", "4", "2", "4", "4", "", "Med(2)", "0", "Medium(2)", "2"],
+    ["Light Lamellar/Scale", "5", "2", "5", "4", "70", "Med(2)", "0", "Medium(2)", "2"],
+    ["Partial Light Mail", "6", "2", "4", "3", "", "Med(2)", "0", "Medium(2)", "2"],
+    ["Light Mail", "7", "2", "4+1def", "3", "70/55 vs missiles", "Med(2)", "0", "Medium(2)", "2"],
+    ["Buff Coat", "8", "3", "5", "3", "", "Med(2)", "0", "Medium(2)", "2"],
+    ["Lamellar/Scale", "9", "3", "7", "6", "100", "Med(2)", "0", "Medium(2)", "3"],
+    ["Partial Heavy Mail", "10", "3", "6", "5", "", "Med(2)", "0", "Medium(2)", "3"],
+    ["Heavy Mail", "11", "3", "6+1def", "5", "100/85 vs missiles", "Med(2)", "0", "Medium(2)", "3"],
+    ["Brigandine", "12", "3", "6", "6", "", "Med(2)", "0", "Medium(2)", "3"],
+    ["Splint, Coat of Plates", "13", "4", "8+1def", "6", "", "Med(2)", "0", "Medium(2)", "4"],
+    ["Heavy Lamellar/Scale", "14", "4", "9", "7", "125", "Med(2)", "0", "Medium(2)", "4"],
+    ["Heavy Brigandine", "15", "4", "8", "7", "", "Med(2)", "0", "Medium(2)", "4"],
+    ["Partial Plate", "16", "4", "11", "7", "100-160", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Breastplate", "17", "4", "7", "3", "", "Fast(1)", "0", "Light(1)", "2"],
+    ["Heavy Splint", "18", "5", "10+1def", "8", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Kataphract", "19", "5", "Special", "Special", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Late Lamellar", "19", "5", "11", "8", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Late Brigandine", "20", "5", "10", "7", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Full Plate", "21", "5", "13", "7", "160", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Improved Metallurgy", "22", "5", "+2", "-", "", "", "", "", ""],
+    ["Gothic Plate", "23", "6", "15", "8", "185", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Renaissance Half Plate", "24", "6", "9", "4", "", "Med(2)", "0", "Medium(2)", "3"],
+    ["Advanced Metallurgy", "25", "6", "+2", "-", "", "", "", "", ""],
+    ["Renaissance 3Q Plate", "26", "6", "11", "5", "", "Med(2)", "0", "Medium(2)", "4"],
+    ["Greater Armor Thickness", "27", "6", "+2", "+1", "", "", "", "", ""],
+    ["Average over all armor upgrades:", "", "", "", "Yes", "", "Yes", "Yes", "Yes", "Yes"],
+    ["Round fractions of 0.5", "", "", "", "", "", "down", "up", "down", "do"]
+  ],
+  "92": [
+    ["Exceptional Quality", "+1", "-1", "0", "", "Masterwork Grade", "+3", "-2", "0"],
+    ["Outstanding Quality", "+1", "-1", "0", "", "Artisan Grade", "+2", "-1", "0"],
+    ["Superior Quality", "0", "0", "0", "", "High Grade", "+1", "-1", "0"],
+    ["Average Quality", "0", "0", "0", "", "Common Grade", "0", "0", "0"],
+    ["Inferior Quality", "-1", "+1", "0", "", "Munitions Grade", "0", "0", "0"],
+    ["Deficient Quality", "-1", "+1", "0", "", "Poor Grade", "-1", "+1", "0"]
+  ],
+  "93": [
+    ["Strapped to back", "", "", "+1", "Armor +1"],
+    ["Small buckler", "1", "+1", "+1", ""],
+    ["Buckler", "2", "+1", "+1", ""],
+    ["Small round", "3", "", "+2", ""],
+    ["Heater", "3", "", "+2", ""],
+    ["Large round", "5", "−1", "+3", "Mounted charge weapon attack −1"],
+    ["Kite", "5", "−1", "+3", "Mounted charge weapon attack −1"]
+  ],
+  "94": [
+    ["Masterwork Grade", "+2"],
+    ["Artisan Grade", "+1"],
+    ["High Grade", "+1"],
+    ["Common Grade", "0"],
+    ["Munitions Grade", "0"],
+    ["Poor Grade", "-1"]
+  ],
+  "95": [
+    ["french armored horse", "heavy_horse", "0.85", "+8", "8.0", "+6", "-1", "Heavy", "", "0.55"],
+    ["armored horse", "heavy_horse", "0.85", "+8", "7.5", "+6", "-1", "Heavy", "", "0.55"],
+    ["cataphract horse", "heavy_horse", "0.75", "+7", "6.5", "+7", "-1", "Heavy", "", "0.55"],
+    ["russian armored horse", "heavy_horse", "0.9", "+6", "7", "+6", "-1", "Heavy", "", "0.55"],
+    ["mamluk armored horse", "heavy_horse", "0.9", "+6", "7", "+6", "-1", "Heavy", "", "0.55"],
+    ["eastern armored horse (ME)", "heavy_horse", "0.85", "+5", "6.5", "+5", "-1", "Heavy", "", "0.5"],
+    ["early eastern armored horse", "heavy_horse", "0.8", "+4", "6", "+5", "-1", "Heavy", "", "0.5"],
+    ["french mailed horse", "heavy_horse", "0.95", "+4", "7.5", "+5", "-1", "Heavy", "", "0.5"],
+    ["mailed horse", "heavy_horse", "0.95", "+4", "7", "+5", "-1", "Heavy", "", "0.5"],
+    ["mongol armored horse", "heavy_horse", "0.9", "+4", "6", "+4", "-1", "Heavy", "", "0.5"],
+    ["russian barded horse", "heavy_horse", "1", "+4", "6.5", "+4", "-1", "Heavy", "", "0.5"],
+    ["eastern barded horse", "heavy_horse", "1", "+3", "6", "+3", "-1", "Heavy", "", "0.5"],
+    ["byzantine barded horse", "horse", "0.9", "+3", "6.5", "+3", "0", "Medium", "", "0.5"],
+    ["french barded horse", "horse", "0.95", "+2", "7", "+3", "0", "Medium", "", "0.5"],
+    ["barded horse", "horse", "0.95", "+2", "6.5", "+3", "0", "Medium", "", "0.5"],
+    ["early barded horse", "horse", "0.95", "+2", "6", "+3", "0", "Medium", "", "0.5"],
+    ["destrier horse", "horse", "0.95", "", "5.5", "+2", "0", "Medium", "", "0.5"],
+    ["late heavy horse", "fast horse", "0.95", "", "5", "+1", "+1", "Medium", "", "0.5"],
+    ["heavy horse", "horse", "1", "", "5", "+1", "0", "Medium", "", "0.5"],
+    ["early heavy horse", "horse", "1", "", "4.5", "+1", "0", "Medium", "", "0.45"],
+    ["mongol heavy horse", "horse", "1", "", "4", "0", "0", "Medium", "hardy", "0.45"],
+    ["spanish horse", "fast_horse", "1.05", "", "3.5", "-1", "+1", "Light", "hardy", "0.45"],
+    ["eastern horse", "fast_horse", "1", "", "3.5", "-1", "+1", "Light", "hardy", "0.45"],
+    ["medium horse", "fast_horse", "0.95", "", "3.5", "0", "+1", "Light", "", "0.45"],
+    ["pony", "horse", "0.95", "", "2", "0", "0", "Light", "", "0.35"],
+    ["fast pony", "fast_horse", "0.95", "", "2", "0", "+1", "Light", "", "0.35"],
+    ["mongol fast pony", "fast_horse", "0.90", "", "2", "-2", "0", "Light", "hardy", "0.35"],
+    ["camel", "camel", "1", "", "5", "-2", "-1", "Medium", "hardy", "0.5"]
+  ],
+  "96": [
+    ["All ponies", "shuffle_backward", "0", "0", "0", "0", "0", "0", ""],
+    ["HA/Javelin", "shuffle_backward", "0", "N/A", "0", "+0.1", "−1", "−2", ""],
+    ["Lancer", "shuffle_backward", "−1", "+4", "0", "+0.05", "+0.5", "−1", ""],
+    ["Charger", "idle", "0", "+1", "+1", "0", "0", "0", "+1"],
+    ["Brawler", "shuffle_forward", "+1", "−2", "+2", "−0.1", "−0.5", "+2", "+2"]
+  ],
+  "97": [
+    ["Javelin", "11", "55", "", "6 javelins (suggested)", "Area attack", "MTW2_HR_Javelin"],
+    ["Short bow", "1", "120", "−1", "55 arrows", "Area attack, Simple Bow Type", "MTW2_HR_Bow"],
+    ["War bow", "2", "140", "−1", "50 arrows", "Area attack, Simple Bow Type", "MTW2_HR_Bow"],
+    ["Composite bow", "3", "170", "", "45 arrows", "Area attack, Composite Bow Type", "MTW2_HR_Bow"],
+    ["Light crossbow", "7", "100", "−2", "45 bolts", "Area attack", "MTW2_HR_Crossbow"],
+    ["Early cavalry pistol", "8", "45", "−4", "4 bullets", "Area attack", "MTW2_HR_Pistol, maximum reload speed represents a brace of pistols"],
+    ["Cavalry pistol", "10", "50", "−4", "4 bullets", "Area attack", "MTW2_HR_Pistol, maximum reload speed represents a brace of pistols"],
+    ["Arquebus", "14", "90", "−2", "18 bullets", "Area attack", "MTW2_HR_Arqebus"],
+    ["Camel gun", "22", "120", "−1", "18 bullets", "Area attack", "MTW2_HR_Arqebus_Heavy"]
+  ],
+  "98": [
+    ["Exceptional Quality", "+1", "+1", "+1", "+1", "+1", "", "Masterwork Grade", "+30/+2", "+30/+2", "+15/+3", "+15/+0", "+15/+0"],
+    ["Outstanding Quality", "+1", "+1", "+1", "+1", "+1", "", "Artisan Grade", "+20/+1", "+20/+2", "+10/+2", "+10/+0", "+10/+0"],
+    ["Superior Quality", "0", "0", "0", "0", "0", "", "High Grade", "+10/+1", "+10/+1", "+5/+1", "+5/+0", "+5/+0"],
+    ["Average Quality", "0", "0", "0", "0", "0", "", "Common Grade", "0/0", "0/0", "0/0", "0/0", "0/0"],
+    ["Inferior Quality", "0", "0", "0", "0", "0", "", "Munitions Grade", "-10/-0", "-10/-0", "-5/-1", "-5/-0", "-5/-0"],
+    ["Deficient Quality", "-1", "-1", "-1", "-1", "-1", "", "Poor Grade", "-20/-1", "-20/-1", "-10/-2", "-10/-0", "-10/-0"]
+  ],
+  "100": [
+    ["Light sword, cut & thrust", "3", "4", "5", "30", "0", "Piercing", "MTW2_HR_Sword"],
+    ["Arming sword, cut & thrust", "4", "5", "5", "45", "+1", "Piercing", "MTW2_HR_Sword"],
+    ["Long sword, cut & thrust", "5", "5", "5", "60", "+1", "Piercing", "MTW2_HR_Sword"],
+    ["Light sword, cutting", "4", "4", "4", "45", "0", "Slashing", "MTW2_HR_Sword_Slash"],
+    ["Arming sword, cutting", "5", "5", "4", "60", "+1", "Slashing", "MTW2_HR_Sword_Slash"],
+    ["Horseman’s hammer", "1", "4", "3", "75", "+2", "AP", "MTW2_HR_Mace"],
+    ["Horseman’s mace", "0", "4", "3", "60", "+1", "AP", "MTW2_HR_Mace"],
+    ["Horseman’s axe", "5", "4", "2", "75", "+2", "", "MTW2_HR_Mace"]
+  ],
+  "101": [
+    ["Exceptional Quality", "+3", "+1", "-30", "-2", "", "Masterwork Grade", "+4", "+1", "-15", "-1"],
+    ["Outstanding Quality", "+3", "+1", "-15", "-1", "", "Artisan Grade", "+3", "0", "-15", "-1"],
+    ["Superior Quality", "+1", "0", "-15", "-1", "", "High Grade", "+2", "0", "0", "0"],
+    ["Average Quality", "+1", "−1", "0", "0", "", "Common Grade", "+1", "−1", "0", "0"],
+    ["Inferior Quality", "0", "−2", "+15", "0", "", "Munitions Grade", "+1", "−1", "0", "+1"],
+    ["Deficient Quality", "0", "−2", "+15", "+1", "", "Poor Grade", "0", "−2", "+15", "+1"]
+  ],
+  "102": [
+    ["Spear", "2", "6", "45", "0", "30", "Large round or kite shield: −1 attack.", "MTW2_HR_Spea.r"],
+    ["Non-couched light lance", "3", "7", "60", "+1", "45", "Large round or kite shield: −1 attack.", "MTW2_HR_Spear"],
+    ["Couched light lance", "1", "11", "90", "+1", "60", "Large round or kite shield: −1 attack.", "MTW2_HR_Lance"],
+    ["Couched lance", "0", "13", "105", "+2", "60", "Large round or kite shield: −1 attack.", "MTW2_HR_Lance"],
+    ["Braced lance", "0", "14", "105", "+3", "60", "Must start in Full Plate or Gothic Plate. Large round or kite shield: −1 attack.", "MTW2_HR_Lance"],
+    ["Heavy lance", "0", "15", "120", "+3", "60", "No shield allowed.", "MTW2_HR_Lance"]
+  ],
+  "103": [
+    ["Exceptional Quality", "+2", "+1", "-30", "-2", "", "Masterwork Grade", "+4", "+1", "-15", "-1"],
+    ["Outstanding Quality", "+2", "+1", "-15", "-1", "", "Artisan Grade", "+3", "0", "-15", "-1"],
+    ["Superior Quality", "+1", "0", "-15", "-1", "", "High Grade", "+2", "0", "0", "0"],
+    ["Average Quality", "+1", "−1", "0", "0", "", "Common Grade", "+1", "−1", "0", "0"],
+    ["Inferior Quality", "0", "−2", "+15", "0", "", "Munitions Grade", "+1", "−1", "0", "+1"],
+    ["Deficient Quality", "0", "−2", "+15", "+1", "", "Poor Grade", "0", "−2", "+15", "+1"]
+  ],
+  "104": [
+    ["1H Melee w/ no shield", "+1", "", "", "-15", "", "For all melee weapons except knife."],
+    ["Mounted Charge w/ no shield", "+1", "", "", "-15", "", "For all mounted charge weapons."],
+    ["‘Rustic’, e.g. wood axe", "-1", "", "", "+15", "", ""],
+    ["Heavy weapon", "+1", "+1", "-1", "+15", "+1", "+0.05 x-radius."],
+    ["Kata/Multi-layer armor", "-1", "", "-1", "+15", "+2 additional heat for first extra layer +1 additional heat for second extra layer", ""]
+  ],
+  "105": [
+    ["Unarmored", "0", "0", "0", "0", "", "Fast(1)", "0", "Light(1)", "0"],
+    ["Leather", "1", "1", "2", "1", "25", "Fast(1)", "0", "Light(1)", "1"],
+    ["Gambeson", "2", "1", "2+1 def", "2", "40", "Fast(1)", "0", "Light(1)", "1"],
+    ["Leather Lamellar", "3", "1", "3", "2", "", "Fast(1)", "0", "Light(1)", "1"],
+    ["Light Brigandine", "4", "2", "4", "4", "", "Med(2)", "0", "Medium(2)", "2"],
+    ["Light Lamellar/Scale", "5", "2", "5", "4", "70", "Med(2)", "0", "Medium(2)", "2"],
+    ["Partial Light Mail", "6", "2", "4", "3", "", "Med(2)", "0", "Medium(2)", "2"],
+    ["Light Mail", "7", "2", "4+1 def", "3", "70/55 vs missiles", "Med(2)", "0", "Medium(2)", "2"],
+    ["Buff Coat", "8", "3", "5", "3", "", "Med(2)", "0", "Medium(2)", "2"],
+    ["Lamellar/Scale", "9", "3", "7", "6", "100", "Med(2)", "0", "Medium(2)", "3"],
+    ["Partial Heavy Mail", "10", "3", "6", "5", "", "Med(2)", "0", "Medium(2)", "3"],
+    ["Heavy Mail", "11", "3", "6+1 def", "5", "100/85 vs missiles", "Med(2)", "0", "Medium(2)", "3"],
+    ["Brigandine", "12", "3", "6", "6", "", "Med(2)", "0", "Medium(2)", "3"],
+    ["Splint, Coat of Plates", "13", "4", "8+1 def", "6", "", "Med(2)", "0", "Medium(2)", "4"],
+    ["Heavy Lamellar/Scale", "14", "4", "9", "7", "125", "Med(2)", "0", "Medium(2)", "4"],
+    ["Heavy Brigandine", "15", "4", "8", "7", "", "Med(2)", "0", "Medium(2)", "4"],
+    ["Partial Plate", "16", "4", "11", "7", "100-160", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Breastplate", "17", "4", "7", "3", "", "Fast(1)", "0", "Light(1)", "2"],
+    ["Heavy Splint", "18", "5", "10+1 def", "8", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Kataphract", "19", "5", "Special", "Special", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Late Lamellar", "19", "5", "11", "8", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Late Brigandine", "20", "5", "10", "7", "", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Full Plate", "21", "5", "13", "7", "160", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Improved Metallurgy", "22", "5", "+2", "-", "", "", "", "", ""],
+    ["Gothic Plate", "23", "6", "15", "8", "185", "Slow(3)", "0", "Heavy(3)", "5"],
+    ["Renaissance Half Plate", "24", "6", "9", "4", "", "Med(2)", "0", "Medium(2)", "3"],
+    ["Advanced Metallurgy", "25", "6", "+2", "-", "", "", "", "", ""],
+    ["Renaissance 3Q Plate", "26", "6", "11", "5", "", "Med(2)", "0", "Medium(2)", "4"],
+    ["Greater Armor Thickness", "27", "6", "+2", "+1", "", "", "", "", ""],
+    ["Average over all armor upgrades:", "", "", "", "Yes", "", "Yes", "Yes", "Yes", "Yes"],
+    ["Round fractions of 0.5", "", "", "", "", "", "down", "up", "down", "do"]
+  ],
+  "106": [
+    ["Exceptional Quality", "+1", "-1", "0", "", "Masterwork Grade", "+3", "-2", "0"],
+    ["Outstanding Quality", "+1", "-1", "0", "", "Artisan Grade", "+2", "-1", "0"],
+    ["Superior Quality", "0", "0", "0", "", "High Grade", "+1", "-1", "0"],
+    ["Average Quality", "0", "0", "0", "", "Common Grade", "0", "0", "0"],
+    ["Inferior Quality", "-1", "+1", "0", "", "Munitions Grade", "0", "0", "0"],
+    ["Deficient Quality", "-1", "+1", "0", "", "Poor Grade", "-1", "+1", "0"]
+  ],
+  "107": [
+    ["Strapped to back", "", "", "+1", "Armor +1"],
+    ["Small buckler", "1", "+1", "+1", ""],
+    ["Buckler", "2", "+1", "+1", ""],
+    ["Small round", "3", "", "+2", ""],
+    ["Heater", "3", "", "+2", ""],
+    ["Large round", "5", "−1", "+3", "Mounted charge weapon attack −1"],
+    ["Kite", "5", "−1", "+3", "Mounted charge weapon attack −1"]
+  ],
+  "108": [
+    ["Masterwork Grade", "+2"],
+    ["Artisan Grade", "+1"],
+    ["High Grade", "+1"],
+    ["Common Grade", "0"],
+    ["Munitions Grade", "0"],
+    ["Poor Grade", "-1"]
+  ],
+  "109": [
+    ["french armored horse", "heavy_horse", "0.85", "+8", "8.0", "+6", "-1", "Heavy", "", "0.55"],
+    ["armored horse", "heavy_horse", "0.85", "+8", "7.5", "+6", "-1", "Heavy", "", "0.55"],
+    ["cataphract horse", "heavy_horse", "0.75", "+7", "6.5", "+7", "-1", "Heavy", "", "0.55"],
+    ["russian armored horse", "heavy_horse", "0.9", "+6", "7", "+6", "-1", "Heavy", "", "0.55"],
+    ["mamluk armored horse", "heavy_horse", "0.9", "+6", "7", "+6", "-1", "Heavy", "", "0.55"],
+    ["eastern armored horse (ME)", "heavy_horse", "0.85", "+5", "6.5", "+5", "-1", "Heavy", "", "0.5"],
+    ["early eastern armored horse", "heavy_horse", "0.8", "+4", "6", "+5", "-1", "Heavy", "", "0.5"],
+    ["french mailed horse", "heavy_horse", "0.95", "+4", "7.5", "+5", "-1", "Heavy", "", "0.5"],
+    ["mailed horse", "heavy_horse", "0.95", "+4", "7", "+5", "-1", "Heavy", "", "0.5"],
+    ["mongol armored horse", "heavy_horse", "0.9", "+4", "6", "+4", "-1", "Heavy", "", "0.5"],
+    ["russian barded horse", "heavy_horse", "1", "+4", "6.5", "+4", "-1", "Heavy", "", "0.5"],
+    ["eastern barded horse", "heavy_horse", "1", "+3", "6", "+3", "-1", "Heavy", "", "0.5"],
+    ["byzantine barded horse", "horse", "0.9", "+3", "6.5", "+3", "0", "Medium", "", "0.5"],
+    ["french barded horse", "horse", "0.95", "+2", "7", "+3", "0", "Medium", "", "0.5"],
+    ["barded horse", "horse", "0.95", "+2", "6.5", "+3", "0", "Medium", "", "0.5"],
+    ["early barded horse", "horse", "0.95", "+2", "6", "+3", "0", "Medium", "", "0.5"],
+    ["destrier horse", "horse", "0.95", "", "5.5", "+2", "0", "Medium", "", "0.5"],
+    ["late heavy horse", "fast horse", "0.95", "", "5", "+1", "+1", "Medium", "", "0.5"],
+    ["heavy horse", "horse", "1", "", "5", "+1", "0", "Medium", "", "0.5"],
+    ["early heavy horse", "horse", "1", "", "4.5", "+1", "0", "Medium", "", "0.45"],
+    ["mongol heavy horse", "horse", "1", "", "4", "0", "0", "Medium", "hardy", "0.45"],
+    ["spanish horse", "fast_horse", "1.05", "", "3.5", "-1", "+1", "Light", "hardy", "0.45"],
+    ["eastern horse", "fast_horse", "1", "", "3.5", "-1", "+1", "Light", "hardy", "0.45"],
+    ["medium horse", "fast_horse", "0.95", "", "3.5", "0", "+1", "Light", "", "0.45"],
+    ["pony", "horse", "0.95", "", "2", "0", "0", "Light", "", "0.35"],
+    ["fast pony", "fast_horse", "0.95", "", "2", "0", "+1", "Light", "", "0.35"],
+    ["mongol fast pony", "fast_horse", "0.90", "", "2", "-2", "0", "Light", "hardy", "0.35"],
+    ["camel", "camel", "1", "", "5", "-2", "-1", "Medium", "hardy", "0.5"]
+  ],
+  "110": [
+    ["All ponies", "shuffle_backward", "0", "0", "0", "0", "0", "0", ""],
+    ["HA/Javelin", "shuffle_backward", "0", "N/A", "0", "+0.1", "−1", "−2", ""],
+    ["Lancer", "shuffle_backward", "−1", "+4", "0", "+0.05", "+0.5", "−1", ""],
+    ["Charger", "idle", "0", "+1", "+1", "0", "0", "0", "+1"],
+    ["Brawler", "shuffle_forward", "+1", "−2", "+2", "−0.1", "−0.5", "+2", "+2"]
+  ],
+  "111": [
+    ["Royal Retinue", "30", "30", "40", "50", "30", "30"],
+    ["Martial Nobility", "60", "60", "80", "100", "60", "60"],
+    ["Religious Order", "60", "60", "80", "100", "60", "60"],
+    ["Household Soldiers", "60", "60", "80", "100", "60", "60"],
+    ["Late Professionals", "60", "60", "80", "100", "60", "60"],
+    ["Career Soldiers", "60", "60", "80", "100", "60", "60"],
+    ["Urban Militia", "60", "60", "80", "100", "60", "60"],
+    ["Rural Militia", "60", "60", "80", "100", "60", "60"],
+    ["Warrior Levies", "60", "60", "80", "100", "60", "60"],
+    ["Emergency Levies", "60", "60", "80", "100", "60", "60"],
+    ["Mercenary (common)", "60", "60", "80", "100", "60", "60"],
+    ["Mercenary (renowned)", "60", "60", "80", "100", "60", "60"]
+  ],
+  "112": [
+    ["Infantry (Light) class", "1", "1"],
+    ["Infantry (Spearman) class", "1", "1"],
+    ["Infantry (Heavy) class", "1", "1"],
+    ["Infantry (Skirmish) class", "1", "2"],
+    ["Infantry (Missile) class", "1", "2"],
+    ["Cavalry (Light) class", "1", "2"],
+    ["Cavalry (Spearman) class", "1", "2"],
+    ["Cavalry (Heavy) class", "1", "3"],
+    ["Cavalry (Skirmish) class", "1", "3"],
+    ["Cavalry (Missile) class", "1", "3"],
+    ["Inferior unit quality", "-", "-1"],
+    ["Deficient unit quality", "-", "-1"]
+  ],
+  "113": [
+    ["0", "0.6"],
+    ["1", "0.7"],
+    ["2", "0.8"],
+    ["3", "0.9"],
+    ["4", "1.0"],
+    ["5+", "1.1"]
+  ],
+  "114": [
+    ["Missile game class", "-0.10"],
+    ["Skirmish game class", "-0.05"],
+    ["Heater shield", "+0.05"],
+    ["Kite shield", "+0.10"],
+    ["Pavise shield", "+0.15"],
+    ["Exceptional", "+0.15"],
+    ["Outstanding", "+0.125"],
+    ["Superior", "+0.10"],
+    ["Average", "+0.075"],
+    ["Inferior", "+0.0375"],
+    ["Deficient", "+0.0"],
+    ["2H weapon (non-polearm / pike)", "x1.25"],
+    ["Polearm / pike", "x1.5"]
+  ],
+  "115": [
+    ["Slow(3)", "Slow", "0.90"],
+    ["Med(2)", "Med", "0.95"],
+    ["Fast(1)", "Fast", "1.00"]
+  ],
+  "116": [
+    ["Exceptional", "1.2, 1.0, 2.4, 2.0", "1.0, 1.0, 2.0, 2.0", "1.4, 1.4, 1.4, 1.4", "1.4, 1.2, 2.8, 1.4", "1.4, 1.4, 2.8, 2.0", "1.2, 1.2, 2.4, 2.4"],
+    ["Outstanding", "1.2, 1.0, 2.4, 2.0", "1.0, 1.0, 2.0, 2.0", "1.4, 1.4, 1.4, 1.4", "1.4, 1.2, 2.8, 1.4", "1.4, 1.4, 2.8, 2.0", "1.2, 1.2, 2.4, 2.4"],
+    ["Superior", "1.2, 1.0, 2.4, 2.0", "1.0, 1.0, 2.0, 2.0", "1.4, 1.4, 1.4, 1.4", "1.4, 1.2, 2.8, 1.4", "1.4, 1.4, 2.8, 2.0", "1.2, 1.2, 2.4, 2.4"],
+    ["Average", "1.2, 1.0, 2.4, 2.0", "1.0, 1.0, 2.0, 2.0", "1.4, 1.4, 1.4, 1.4", "1.4, 1.2, 2.8, 1.4", "1.4, 1.4, 2.8, 2.0", "1.2, 1.2, 2.4, 2.4"],
+    ["Inferior", "1.4, 1.2, 2.8, 2.4", "1.2, 1.2, 2.4, 2.4", "1.4, 1.4, 1.4, 1.4", "1.4, 1.2, 2.8, 1.4", "1.4, 1.4, 2.8, 2.0", "-"],
+    ["Deficient", "1.4, 1.4, 2.8, 2.8", "1.4, 1.4, 2.8, 2.8", "1.4, 1.4, 1.4, 1.4", "-", "1.4, 1.4, 2.8, 2.0", "-"]
+  ],
+  "119": [
+    ["Western Charge Heavy Cavalry", "1.5, 4.4, 2.5, 6.0"],
+    ["Javelin", "2.0, 4.4, 3.0, 4.4"],
+    ["Other", "2.0, 4.4, 3.0, 6.0"]
+  ],
+  "120": [
+    ["Exceptional", "16"],
+    ["Outstanding", "14"],
+    ["Superior", "12"],
+    ["Average", "9"],
+    ["Inferior", "7"],
+    ["Deficient", "5"]
+  ],
+  "121": [
+    ["untrained Training", "-1", "More likely to be Low"],
+    ["highly_trained Training", "+1", "More likely to be Disciplined"],
+    ["Feudal", "+2", "Low or Impetuous"],
+    ["Urban Militia", "-1", "Low or Normal"],
+    ["Rural Militia", "-1", "Low or Impetuous"],
+    ["Warrior Levies", "-1", "Any but usually Low"],
+    ["Emergency Levies", "-1", "Any but usually Low"],
+    ["Religious Order", "+2", "Any"],
+    ["Late Professional", "0", "Normal or Disciplined"],
+    ["Skirmish game class", "-1", ""],
+    ["Missile game class", "-2", ""],
+    ["Mercenary (Italy)", "-3", "Low"],
+    ["Mercenary (Iberia)", "-3", "Low"],
+    ["Mercenary (Flemish)", "-1", "Normal"],
+    ["Mercenary (Irish, Welsh, Scots)", "-1", "Low or Normal"],
+    ["Mercenary (Scandinavia)", "-1", "Normal"],
+    ["Mercenary (Early German)", "-1", "Low or Normal"],
+    ["Mercenary (Late German)", "0", "Disciplined"],
+    ["Mercenary (Serbian)", "0", "Normal or Impetuous"],
+    ["Mercenary (Varangian)", "+1", "Disciplined"],
+    ["Mercenary (Swiss)", "+1", "Disciplined or Impetuous"],
+    ["Mercenary (Others)", "-2", "Low"],
+    ["Crusade / Jihad", "+2", "Low or Impetuous"],
+    ["Guard subtype", "+1", "Normal or Disciplined"],
+    ["Fanatic subtype", "+1", "Disciplined"],
+    ["Reckless subtype", "+1", "Any"],
+    ["Desperate subtype", "-2", "Any"]
+  ],
+  "122": [
+    ["Late Professional", "", "", ""],
+    ["Exceptional", "Disciplined", "Disciplined", "Disciplined"],
+    ["Outstanding", "Disciplined", "Disciplined", "Normal"],
+    ["Superior", "Disciplined", "Normal", "Low"],
+    ["Average", "Normal", "Low", "Low"],
+    ["Inferior", "Low", "Low", "Low"],
+    ["Deficient", "Low", "Low", "Low"],
+    ["Others", "", "", ""],
+    ["Exceptional", "Disciplined", "Disciplined", "Normal"],
+    ["Outstanding", "Disciplined", "Normal", "Low"],
+    ["Superior", "Normal", "Low", "Low"],
+    ["Average", "Low", "Low", "Low"],
+    ["Inferior", "Low", "Low", "Low"],
+    ["Deficient", "Low", "Low", "Low"]
+  ],
+  "125": [
+    ["STEP 1", "", "", "", "", "", ""],
+    ["-15 delay?", "+1", "", "", "+15", "", "If Attack delay ends at -15, then give +1 Attack and add +15 Delay."],
+    ["-30 delay?", "+2", "", "", "+30", "", "If Attack delay ends at -30, then give +2 Attack and add +30 Delay."],
+    ["-45 delay?", "+3", "", "", "+45", "", "If Attack delay ends at -45, then give +3 Attack and add +45 Delay."],
+    ["STEP 2", "", "", "", "", "", ""],
+    ["-1 defense?", "-1", "", "+1", "", "", "If Defense ends at -1, then give -1 Attack and set Defense to 0."],
+    ["-2 defense?", "-2", "", "+2", "", "", "If Defense ends at -2, then give -2 Attack and set Defense to 0."],
+    ["STEP 3", "", "", "", "", "", ""],
+    ["0 attack?", "+1", "", "-1", "", "", "If Attack ends at 0, then give +1 Attack and -1 Defense."],
+    ["-1 attack?", "+2", "", "-2", "", "", "If Attack ends at -1, then give +2 Attack and -2 Defense."],
+    ["-2 attack?", "+3", "", "-3", "", "", "If Attack ends at -2, then give +3 Attack and -3 Defense."],
+    ["STEP 4", "", "", "", "", "", ""],
+    ["0 attack?", "+1", "", "", "+15", "", "If Attack is still 0, then give +1 Attack and +15 Delay."],
+    ["-1 attack?", "+2", "", "", "+30", "", "If Attack is still -1, then give +2 Attack and +30 Delay."],
+    ["-2 attack?", "+3", "", "", "+45", "", "If Attack is still -2, then give +3 Attack and +45 Delay."]
+  ]
+}
+;
+/* Combat Reforged 0.2 uses the Combat Reforged Bible's class-specific tables. */
+const CR02_QUALITIES = CR02_TABLES[33].map(row => row[0]);
+const CR02_GRADES = CR02_TABLES[34].map(row => row[0]);
+const CR02_CLASSES = ['Light', 'Heavy', 'Spearman', 'Skirmish', 'Missile'];
+const CR02_COLUMNS = {
+  infantry: {Light:[36,37,0,38,39,40,41,42,43], Heavy:[36,37,0,38,39,40,41,42,43],
+    Spearman:[44,45,0,46,47,48,49,50,51], Skirmish:[55,0,52,56,57,58,59,60,61,53],
+    Missile:[65,0,62,66,67,68,69,70,71,63]},
+  cavalry: {Light:[72,0,0,76,73,77,78,79,80,0,74,75,81,82],
+    Skirmish:[86,0,83,90,87,91,92,93,94,84,88,89,95,96],
+    Missile:[100,0,97,104,101,105,106,107,108,98,102,103,109,110]}
+};
+CR02_COLUMNS.cavalry.Heavy = CR02_COLUMNS.cavalry.Light;
+CR02_COLUMNS.cavalry.Spearman = CR02_COLUMNS.cavalry.Light;
+
+function cr02Number(value) {
+  return Number(String(value ?? '').replaceAll('−', '-').match(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)/)?.[0] || 0);
+}
+
+function cr02Lookup(table, name, column = 0, group = 0) {
+  const rows = CR02_TABLES[table] || [];
+  return rows.slice(group).find(row => row[column] === name) || [];
+}
+
+function cr02Options(category, unitClass) {
+  const [melee,twoHanded,ranged,effects,modifiers,armor,armorMods,shields,shieldMods,rangedMods,charge,chargeMods,mounts,mountRoles] = CR02_COLUMNS[category][unitClass];
+  const weapons = [[ranged,'ranged'],[melee,'melee'],[twoHanded,'two-handed'],[charge,'charge']].flatMap(([table,kind]) =>
+    (CR02_TABLES[table] || []).map((row, index) => ({id:table+'-'+index, name:row[0], kind, row})));
+  return {weapons,effects,modifiers,armor,armorMods,shields,shieldMods,rangedMods,chargeMods,mounts,mountRoles};
+}
+
+function cr02Correct(weapon) {
+  const rules = CR02_TABLES[125];
+  const apply = row => {
+    if (!row) return false;
+    for (const [key,col] of [['attack',1],['charge',2],['defense',3],['delay',4],['heat',5]]) {
+      weapon[key] += cr02Number(row[col]);
+    }
+    return true;
+  };
+  apply(rules.find(row => row[0] === weapon.delay + ' delay?'));
+  const adjustedDefense = apply(rules.find(row => row[0] === weapon.defense + ' defense?'));
+  if (!adjustedDefense) apply(rules.slice(8,11).find(row => row[0] === weapon.attack + ' attack?'));
+  apply(rules.slice(12).find(row => row[0] === weapon.attack + ' attack?'));
+  weapon.attack = Math.max(1, weapon.attack);
+  weapon.delay = Math.max(0, weapon.delay);
+  return weapon;
+}
+
+function cr02Compute(fields) {
+  const {category, unitClass, quality, grade, drilling, origin} = fields;
+  const mounted = category === 'cavalry';
+  const options = cr02Options(category, unitClass);
+  const downgrade = unitClass === 'Missile' ? 2 : unitClass === 'Skirmish' ? 1 : 0;
+  const meleeQuality = CR02_QUALITIES[Math.min(CR02_QUALITIES.length - 1, CR02_QUALITIES.indexOf(quality) + downgrade)];
+  const armor = cr02Lookup(options.armor, fields.armor);
+  const shield = cr02Lookup(options.shields, fields.shield);
+  const mount = cr02Lookup(options.mounts, fields.mount);
+  const pony = /pony/.test(mount[0] || '');
+  const role = cr02Lookup(options.mountRoles, pony ? 'All ponies' : fields.mountRole);
+  const geographic = cr02Lookup(31, origin);
+  const drillingRow = cr02Lookup(35, drilling);
+  const cost = cr02Lookup(34, grade);
+  const n = cr02Number;
+  const errors = [];
+  const resolveWeapon = (id, projectile, effectName) => {
+    const selected = options.weapons.find(item => item.id === id);
+    if (!selected) return null;
+    const {name, kind, row} = selected;
+    if (kind === 'ranged') {
+      const descriptor = row[5];
+      const col = /Composite Bow Type/i.test(descriptor) ? 2 : /Simple Bow Type/i.test(descriptor) ? 1 :
+        /javelin|pilum/i.test(name) ? 3 : /crossbow|arbalest/i.test(name) ? 4 : 5;
+      const [range, attack] = (cr02Lookup(options.rangedMods, grade, 7)[col + 7] || '').split('/');
+      return {name, kind, attack:n(row[1])+n(cr02Lookup(options.rangedMods, quality)[col])+n(attack),
+        charge:0, defense:0, range:Math.max(0,n(row[2])+n(range)), ammo:n(row[4]), heat:n(row[3]), delay:0,
+        projectile, descriptor, animation:mounted ? row[6] : row[armor[6]?.startsWith('Slow')?6:armor[6]?.startsWith('Med')?7:8]};
+    }
+    const chargeWeapon = kind === 'charge';
+    const group = !mounted && /spear|pike/i.test(name) ? 7 : 0;
+    const modTable = chargeWeapon ? options.chargeMods : options.modifiers;
+    const q = cr02Lookup(modTable, meleeQuality, 0, group);
+    const g = cr02Lookup(modTable, grade, 6, group);
+    const hasShield = !!shield.length && !/strapped to back/i.test(shield[0]);
+    const gripCompatible = kind !== 'two-handed' && !/heavy lance/i.test(name);
+    const effect = cr02Lookup(options.effects, chargeWeapon ? 'Mounted Charge w/ no shield' : '1H Melee w/ no shield');
+    const unshielded = (!hasShield || !gripCompatible) && kind !== 'two-handed' && name !== 'Knife';
+    const offhandDelay = gripCompatible ? n(shield[4]?.match(/Attack delay\s+([+-][\d.]+)/i)?.[1]) : 0;
+    const heavyShield = /large round|kite/i.test(shield[0] || '');
+    const halved = /defense halved/i.test(row[6] || '');
+    const result = {
+      name, kind, range:0, ammo:0, projectile:'no',
+      attack:n(row[1])+n(q[1])+n(g[7])+(unshielded?n(effect[1]):0)+(chargeWeapon?(heavyShield?-1:0):n(role[2])),
+      charge:n(row[2])+n(g[8])+(mounted?n(q[2]):0)+(chargeWeapon?n(role[3]):0)+
+        (mounted && (!chargeWeapon || /^(Spear|Non-couched)/i.test(name)) ? n(mount[6]) : 0),
+      defense:Math.floor(((chargeWeapon?0:n(row[3]))+(!mounted?n(q[2]):0))/(halved?2:1)),
+      delay:n(row[chargeWeapon?3:4])+n(q[3])+n(g[9])+offhandDelay+(unshielded?n(effect[4]):0),
+      heat:n(row[chargeWeapon?4:5])+n(q[4])+n(g[10]),
+      distance:chargeWeapon?n(row[5]):mounted?20:0, descriptor:row[6],
+      animation:mounted?row[7]:row[armor[6]?.startsWith('Slow')?7:armor[6]?.startsWith('Med')?8:9]
+    };
+    const presetEffect = cr02Lookup(options.effects,effectName);
+    for (const [stat,col] of [['attack',1],['charge',2],['defense',3],['delay',4],['heat',5]]) result[stat] += n(presetEffect[col]);
+    if (chargeWeapon && pony && name !== 'Spear') errors.push('Ponies can charge with a spear only.');
+    if (pony && /sword/i.test(name) && !/light sword/i.test(name)) errors.push('Ponies are limited to light swords.');
+    if (/braced lance/i.test(name) && !/^(Full Plate|Gothic Plate)$/.test(armor[0] || '')) errors.push('Braced lances require starting Full Plate or Gothic Plate.');
+    if (/heavy lance/i.test(name) && hasShield) errors.push('Heavy lances require an unshielded loadout.');
+    return cr02Correct(result);
+  };
+  const primary = resolveWeapon(fields.primary, fields.primaryProjectile, fields.primaryEffect);
+  const secondary = resolveWeapon(fields.secondary, fields.secondaryProjectile, fields.secondaryEffect);
+  const effectiveShield = primary?.kind === 'two-handed' && !/strapped to back/i.test(shield[0] || '') ? [] : shield;
+  const aq = cr02Lookup(options.armorMods, quality);
+  const ag = cr02Lookup(options.armorMods, grade, 5);
+  // Unarmored units have no physical armor to improve. Agility remains applicable.
+  const riderArmor = n(armor[1]) ? Math.max(0,n(armor[3])+n(aq[1])+n(ag[6])) : 0;
+  const arm = (mounted ? Math.round(0.67*riderArmor+n(mount[3])) : riderArmor) + (/Armor \+1/i.test(effectiveShield[4] || '')?1:0);
+  const defense = Math.max(0,n(armor[7])+n(armor[3]?.match(/\+(\d+)\s*def/)?.[1])+n(aq[3])+n(ag[8])+n(primary?.defense)+n(effectiveShield[2])+n(role[4]));
+  const shieldValue = n(effectiveShield[1]);
+  const shieldDefense = shieldValue ? Math.max(0,shieldValue+n(cr02Lookup(options.shieldMods, grade)[1])) : 0;
+  const heat = n(geographic[1])+n(armor[4])+n(aq[2])+n(ag[7])+n(effectiveShield[3])+n(mount[5])+n(role[7])+n(primary?.heat);
+  const terrainCol = (mounted?5:2) + (/^Heavy/.test((mounted?mount[7]:armor[8])||'')?2:/^Med/.test((mounted?mount[7]:armor[8])||'')?1:0);
+  const sizeColumn = mounted?1:unitClass==='Spearman'?(/pike/i.test(primary?.name || '')?4:3):unitClass==='Skirmish'?5:unitClass==='Missile'?6:2;
+  const massBase = CR02_TABLES[113][Math.min(5,n(armor[9]))];
+  const massModifier = name => n(cr02Lookup(114,name)[1]);
+  const massMultiplier = primary?.kind === 'two-handed' ?
+    (/spear|pike|halberd|billhook|voulge|swordstaff|poll/i.test(primary.name) ? 1.5 : 1.25) : 1;
+  const mass = Math.max(0.1, (mounted ? n(mount[4])+n(role[6]) : n(massBase?.[1]))+
+    massModifier(quality.replace(' Quality','')) + massModifier(unitClass+' game class') + massModifier((effectiveShield[0]||'')+' shield')) * massMultiplier;
+  const archetypeMorale = { 'Martial Nobility':'Feudal', 'Religious Order':'Religious Order', 'Urban Militia':'Urban Militia',
+    'Rural Militia':'Rural Militia', 'Warrior Levies':'Warrior Levies', 'Emergency Levies':'Emergency Levies' };
+  const morale = Math.max(1,n(cr02Lookup(120,quality.replace(' Quality',''))[1])+n(role[8])+
+    n(cr02Lookup(121,unitClass+' game class')[1])+n(cr02Lookup(121,drillingRow[1]+' Training')[1])+
+    n(cr02Lookup(121,archetypeMorale[fields.archetype])[1]));
+  const discipline = (cr02Lookup(122,quality.replace(' Quality',''),0,fields.archetype==='Late Professionals'?0:7)[downgrade+1] || 'Normal').toLowerCase();
+  const health = cr02Lookup(112,(mounted?'Cavalry':'Infantry')+' ('+unitClass+') class');
+  const formationTable = mounted?119:116;
+  const formationColumn = unitClass==='Spearman'?2:/crossbow|arbalest/i.test(primary?.name||'')?3:/javelin|pilum/i.test(primary?.name||'')?4:downgrade===1?5:downgrade===2?6:1;
+  const formationRow = mounted ? cr02Lookup(formationTable, /javelin/i.test(primary?.name||'')?'Javelin':unitClass==='Heavy'?'Western Charge Heavy Cavalry':'Other') :
+    cr02Lookup(formationTable,quality.replace(' Quality',''));
+  const rawFormation = formationRow[mounted?1:formationColumn] || '';
+  const drillingDelta = n(drillingRow[2]);
+  const formation = rawFormation.includes(',') ? rawFormation.split(',').map(s=>+(n(s)+drillingDelta).toFixed(2)).join(', ') : '';
+  const baseSpeed = mounted ? n(mount[2])+n(role[5]) : n(CR02_TABLES[115].find(r=>r[0]===armor[6])?.[2]);
+  const speed = +(baseSpeed+n(effectiveShield[4]?.match(/mov_speed_mod\s+([+-][\d.]+)/)?.[1])).toFixed(2);
+  return {primary,secondary,meleeQuality,arm,defense,shield:shieldDefense,heat,terrain:geographic[terrainCol],speed,
+    morale,discipline,training:drillingRow[1],formation,health:n(health[1]),autoResolve:Math.max(0,n(health[2])-(CR02_QUALITIES.indexOf(quality)>=4?1:0)),
+    size:n(cr02Lookup(111,fields.archetype)[sizeColumn]),mass:+mass.toFixed(4),mount:fields.mount,
+    recruit:Math.round(n(fields.recruit)*(1+n(cost[1])/100)),upkeep:Math.round(n(fields.upkeep)*(1+n(cost[2])/100)),errors};
+}
+
+/* System-specific editors keep drafts isolated from the original 0.1 builder. */
+const builderSystems = {'cr02':'Combat Reforged 0.2', 'cr01':'Combat Reforged 0.1', 'ss64':'Stainless Steel 6.4'};
+const legacyBuilder = document.getElementById('tab-builder');
+const legacyTabs = document.querySelector('.tabs');
+const legacyEditor = document.getElementById('tab-editor');
+const systemSelector = document.createElement('label');
+systemSelector.className = 'system-selector';
+systemSelector.innerHTML = '<strong>Unit-building system</strong><select id="builder_system"></select>';
+document.querySelector('header').after(systemSelector);
+const systemSelect = document.getElementById('builder_system');
+
+function setOptions(select, entries) {
+  const previous = select.value;
+  select.replaceChildren(...entries.map(([value, text]) => new Option(text, value)));
+  if (entries.some(([value]) => value === previous)) select.value = previous;
+}
+setOptions(systemSelect,Object.entries(builderSystems));
+systemSelect.value = 'cr01';
+
+const systemPanels = {};
+const createSystemPanel = (key, inputs, preview) => {
+  const panel = document.createElement('div');
+  panel.className = 'layout system-panel';
+  panel.innerHTML = '<div class="form-pane">'+inputs+'</div><div class="preview-pane">'+preview+'</div>';
+  legacyBuilder.before(panel);
+  systemPanels[key] = panel;
+  return panel;
+};
+const textField = (name,label,attrs='') => '<label>'+label+'<input name="'+name+'" '+attrs+'></label>';
+const selectField = (name,label) => '<label>'+label+'<select name="'+name+'"></select></label>';
+const sectionMarkup = (title, content) => '<section><h2>'+title+'</h2><div class="body grid">'+content+'</div></section>';
+const previewMarkup = '<section><h2>Export Descr Unit</h2><div class="body"><p class="system-status" role="status"></p><pre class="system-output"></pre><button type="button" data-action="copy">Copy EDU</button> <button type="button" data-action="download">Download EDU</button></div></section>';
+const identityFields = [
+  ['type','Unit name'],['dictionary','Dictionary key'],['soldierModel','Soldier model'],['ownership','Ownership'],
+  ['voice','Voice type'],['mountId','Mount ID in descr_mount'],['attributes','Unit attributes']
+];
+const baseCosts = [['recruit','Base recruitment cost'],['upkeep','Base upkeep'],['turns','Recruitment turns'],
+  ['weaponCost','Weapon upgrade cost'],['armorCost','Armor upgrade cost'],['customCost','Custom battle cost']];
+const slotLabel = slot => slot==='primary'?'Primary':'Secondary';
+const weaponDetails = ['primary','secondary'].map(slot =>
+  textField(slot+'Technique',slotLabel(slot)+' technique override')+
+  textField(slot+'Damage',slotLabel(slot)+' damage type override')+
+  textField(slot+'Sound',slotLabel(slot)+' sound override')+
+  selectField(slot+'Effect',slotLabel(slot)+' equipment effect')).join('');
+const projectileField = slot => textField(slot+'Projectile',(slot==='primary'?'Primary':'Secondary')+' projectile ID','placeholder="Existing descr_projectile ID"');
+const cr02Panel = createSystemPanel('cr02',
+  sectionMarkup('Unit identity',identityFields.map(([k,label])=>textField(k,label)).join(''))+
+  sectionMarkup('Class and quality',selectField('category','Game category')+selectField('unitClass','Game class')+
+    selectField('archetype','Unit archetype')+selectField('quality','Unit Quality')+selectField('grade','Equipment Grade')+
+    selectField('drilling','Extent of Drilling')+selectField('origin','Geographic Origin'))+
+  sectionMarkup('Weapons and protection',selectField('primary','Primary weapon')+selectField('secondary','Secondary weapon')+
+    projectileField('primary')+projectileField('secondary')+selectField('armor','Starting armor')+selectField('shield','Shield or offhand')+
+    selectField('mount','Mount profile')+selectField('mountRole','Mount category')+
+    textField('formation','Formation override','placeholder="Close sides, close front, loose sides, loose front"')+
+    '<p class="full hint">Use existing projectile IDs. The weapon attributes shown in the preview are reference data.</p>')+
+  '<details><summary>EDU model and weapon settings</summary>'+
+    sectionMarkup('EDU settings',weaponDetails+textField('mountHealth','Mount hit points','type="number" value="1" min="1"')+
+      textField('mountEffects','Mount effects')+textField('armorSound','Armor sound override')+
+      textField('armorLevels','Armor upgrade levels')+textField('armorModels','Armor upgrade models')+
+      textField('formationRanks','Formation ranks','type="number" value="4" min="1"')+
+      textField('formationTypes','Formation types','value="square"'))+'</details>'+
+  sectionMarkup('Costs',baseCosts.map(([k,label])=>textField(k,label,'type="number" min="0" step="1" value="'+(k==='turns'?1:0)+'"')).join('')),
+  '<section><h2>Calculated stats</h2><div class="body"><dl class="system-stats"></dl></div></section>'+previewMarkup);
+const formNode = (panel,name) => panel.querySelector('[name="'+name+'"]');
+const crField = name => formNode(cr02Panel,name);
+const entries = values => values.map(value=>[value,value]);
+const crSet = (name,values) => setOptions(crField(name),entries(values));
+crSet('category',['infantry','cavalry']);
+crSet('unitClass',CR02_CLASSES);
+crSet('archetype',CR02_TABLES[111].map(row=>row[0]));
+crSet('quality',CR02_QUALITIES);
+crSet('grade',CR02_GRADES);
+crSet('drilling',CR02_TABLES[35].map(row=>row[0]));
+crSet('origin',CR02_TABLES[31].map(row=>row[0]));
+crField('quality').value='Average Quality';
+crField('grade').value='Common Grade';
+crField('drilling').value='Standard Drilling';
+crField('archetype').value='Career Soldiers';
+
+function systemValues(panel) {
+  return Object.fromEntries([...panel.querySelectorAll('input[name],select[name]')].map(node=>[node.name,node.value.trim()]));
+}
+function cr02UpdateOptions() {
+  const {category,unitClass} = systemValues(cr02Panel);
+  const opts = cr02Options(category,unitClass);
+  const weapons = opts.weapons.map(w=>[w.id,w.name+' ('+w.kind+')']);
+  setOptions(crField('primary'),weapons);
+  setOptions(crField('secondary'),[['','None'],...weapons]);
+  crSet('armor',CR02_TABLES[opts.armor].filter(row=>row[6] && /^(Fast|Med|Slow)/.test(row[6])).map(row=>row[0]));
+  crSet('shield',['None',...CR02_TABLES[opts.shields].map(row=>row[0])]);
+  const mounted = category==='cavalry';
+  crSet('mount',(CR02_TABLES[opts.mounts]||[]).map(row=>row[0]));
+  crSet('mountRole',['None',...(CR02_TABLES[opts.mountRoles]||[]).map(row=>row[0])]);
+  for (const name of ['mount','mountId','mountRole']) crField(name).closest('label').hidden=!mounted;
+  for (const slot of ['primary','secondary']) {
+    const kind=opts.weapons.find(w=>w.id===crField(slot).value)?.kind;
+    crField(slot+'Projectile').closest('label').hidden=kind!=='ranged';
+    crField(slot+'Effect').closest('label').hidden=!kind||kind==='ranged';
+    crSet(slot+'Effect',['None',...CR02_TABLES[opts.effects].map(r=>r[0]).filter(name=>/heavy weapon|rustic/i.test(name))]);
+  }
+}
+
+function eduLine(key,value) {return key.padEnd(20)+' '+value;}
+function nativeWeaponAttributes(descriptor) {
+  const found = [];
+  const lower = (descriptor || '').toLowerCase();
+  for (const token of NATIVE_WEAPON_TAGS) {
+    if (new RegExp('(?:^|[^a-z0-9_])'+token+'(?:$|[^a-z0-9_])').test(lower)) found.push(token);
+  }
+  const bonus = lower.match(/mount_effect\s*\+(2|4|6|8|10|12)\b/);
+  if (bonus) found.push('spear_bonus_'+bonus[1]);
+  if (lower.includes('area attack')) found.push('area');
+  return [...new Set(found)].join(', ');
+}
+function cr02Edu(fields,stats) {
+  const {primary,secondary} = stats;
+  const errors = [...stats.errors];
+  if (!fields.type || !fields.dictionary || !fields.soldierModel || !fields.ownership) errors.push('Enter the unit name, dictionary key, soldier model and ownership.');
+  if (fields.category==='cavalry' && !fields.mountId) errors.push('Enter an existing mount ID from descr_mount.');
+  if ([primary,secondary].some(w=>w?.kind==='ranged'&&!w.projectile)) errors.push('Enter an existing projectile ID for each ranged weapon.');
+  const formation = fields.formation || stats.formation;
+  if (!/^\s*\d+(?:\.\d+)?(?:\s*,\s*\d+(?:\.\d+)?){3}\s*$/.test(formation)) errors.push('Enter four formation spacing values.');
+  if (errors.length) return {errors,text:''};
+  const lines = [];
+  const add = (key,value) => {if (value!==null && value!==undefined && value!=='') lines.push(eduLine(key,value));};
+  add('type',fields.type); add('dictionary',fields.dictionary); add('category',fields.category);
+  add('class',fields.unitClass==='Spearman'?'spearmen':fields.unitClass.toLowerCase());
+  add('voice_type',fields.voice);
+  add('soldier',[fields.soldierModel,stats.size,0,stats.mass].join(', '));
+  add('mount',fields.category==='cavalry'?fields.mountId:null);
+  add('mount_effect',fields.category==='cavalry'?fields.mountEffects:null);
+  const attrs = tags(fields.attributes);
+  if (fields.category==='infantry' && fields.unitClass==='Missile') attrs.push('start_not_skirmishing');
+  if (fields.category==='infantry' && fields.unitClass==='Spearman') attrs.push('frighten_mounted');
+  add('attributes',[...new Set(attrs)].join(', '));
+  add('formation',[formation,fields.formationRanks || 4,fields.formationTypes || 'square'].join(', '));
+  add('stat_health',stats.health+', '+(fields.category==='cavalry'?(fields.mountHealth || 1):0));
+  for (const [slot,w] of [['pri',primary],['sec',secondary]]) {
+    if (!w) continue;
+    const desc = (w.descriptor || '').toLowerCase();
+    const inputSlot=slot==='pri'?'primary':'secondary';
+    const firearm=/arquebus|musket|gun|pistol|caliver/i.test(w.name);
+    const ranged=w.kind==='ranged';
+    const damage = desc.includes('piercing')||ranged||w.kind==='charge'?'piercing':
+      desc.includes('slashing')||/sword|axe|falchion/i.test(w.name)?'slashing':'blunt';
+    const weaponType = w.kind==='ranged'?(w.name==='Javelin'?'thrown':'missile'):'melee';
+    const technique = ranged?(firearm?'gunpowder':'simple'):'melee_blade';
+    const sound = ranged ? (/crossbow|arbalest/i.test(w.name)?'crossbow':/bow/i.test(w.name)?'bow':/javelin|pilum/i.test(w.name)?'spear':'none') :
+      (/spear|lance|pike/i.test(w.name)?'spear':/sword|falchion/i.test(w.name)?'sword':/axe/i.test(w.name)?'axe':/mace|hammer|club/i.test(w.name)?'mace':'none');
+    add('stat_'+slot,[w.attack,w.charge,w.projectile,w.range,w.ammo,weaponType,fields[inputSlot+'Technique'] || technique,fields[inputSlot+'Damage'] || damage,fields[inputSlot+'Sound'] || sound,w.delay,1].join(', '));
+    add('stat_'+slot+'_attr',nativeWeaponAttributes(w.descriptor));
+  }
+  add('stat_pri_armour',[stats.arm,stats.defense,stats.shield,fields.armorSound || (stats.arm?'metal':'flesh')].join(', '));
+  add('stat_heat',stats.heat); add('stat_ground',stats.terrain);
+  add('stat_mental',[stats.morale,stats.discipline,stats.training].join(', '));
+  add('stat_charge_dist',primary.distance || null);
+  add('stat_cost',[fields.turns,stats.recruit,stats.upkeep,fields.weaponCost,fields.armorCost,fields.customCost].join(', '));
+  add('ownership',fields.ownership);
+  add('armour_ug_levels',fields.armorLevels);
+  add('armour_ug_models',fields.armorModels);
+  return {errors,text:lines.join('\n')+'\n'};
+}
+function renderSystemOutput(panel, text, status) {
+  panel.querySelector('.system-output').textContent=text;
+  panel.querySelector('.system-status').textContent=status;
+  for (const button of panel.querySelectorAll('button[data-action]')) button.disabled=!text;
+}
+function renderCr02() {
+  cr02UpdateOptions();
+  const fields=systemValues(cr02Panel);
+  const s=cr02Compute(fields);
+  const preview=cr02Panel.querySelector('.system-stats');
+  const weaponStats = w => w ? [w.attack,w.charge,w.delay].join(' / ')+(w.kind==='ranged'?' · '+w.range+' range · '+w.ammo+' ammo':'') : 'None';
+  const stats = [['Melee quality',s.meleeQuality],['Primary attack / charge / delay',weaponStats(s.primary)],
+    ['Secondary attack / charge / delay',weaponStats(s.secondary)],['Armor / defense skill / shield',[s.arm,s.defense,s.shield].join(' / ')],
+    ['Unit size / mass',s.size+' / '+s.mass],['Heat / movement modifier',s.heat+' / '+s.speed],
+    ['Morale / discipline / training',[s.morale,s.discipline,s.training].join(' / ')],['Terrain',s.terrain],
+    ['Recruitment / upkeep',s.recruit+' / '+s.upkeep],['Primary animation',s.primary?.animation || 'Unspecified'],
+    ['Primary weapon reference',s.primary?.descriptor || '—'],['Secondary animation',s.secondary?.animation || '—'],
+    ['Secondary weapon reference',s.secondary?.descriptor || '—']];
+  preview.replaceChildren(...stats.flatMap(([label,value])=>{
+    const term=document.createElement('dt'), item=document.createElement('dd');
+    term.textContent=label;item.textContent=value??'—';return [term,item];
+  }));
+  const out=cr02Edu(fields,s);
+  renderSystemOutput(cr02Panel,out.text,out.errors.join(' ') || 'Combat Reforged 0.2 EDU draft');
+}
+
+const SS64_FIELDS = {
+  type:'Unit name',dictionary:'Dictionary key',category:'Category',class:'Class',voice_type:'Voice type',
+  soldier:'Soldier model, count, extras, mass',mount:'Mount',attributes:'Unit attributes',
+  formation:'Formation',stat_health:'Health',stat_pri:'Primary weapon stats',stat_pri_attr:'Primary weapon attributes',
+  stat_sec:'Secondary weapon stats',stat_sec_attr:'Secondary weapon attributes',stat_pri_armour:'Armor, defense skill, shield, sound',
+  stat_sec_armour:'Secondary or mount armor',stat_heat:'Heat',stat_ground:'Terrain modifiers',stat_mental:'Morale, discipline, training',
+  stat_charge_dist:'Charge distance',stat_cost:'Costs',armour_ug_levels:'Armor upgrade levels',
+  armour_ug_models:'Armor upgrade models',ownership:'Ownership'
+};
+const ssPanel = createSystemPanel('ss64',
+  sectionMarkup('Import an SS6.4 unit', '<label class="full">Load an EDU file<input type="file" id="ss64_file" accept=".txt,text/plain"></label>'+
+    '<label class="full">Or paste an EDU block or file<textarea id="ss64_source" rows="5"></textarea></label>'+
+    '<div class="full"><button type="button" id="ss64_load">Load pasted EDU</button> <button type="button" id="ss64_blank">Start blank</button></div>'+
+    '<label class="full">Unit from file<select id="ss64_unit"></select></label><p class="full hint" id="ss64_import_status" role="status"></p>')+
+  sectionMarkup('Stainless Steel 6.4 EDU values',Object.entries(SS64_FIELDS).map(([k,label])=>textField(k,label)).join('')+
+    '<p class="full hint">Edit the original values directly or start with a blank unit. Imported EDU fields outside this form are carried through to the export.</p>'),
+  previewMarkup);
+let ssBlocks = [];
+let ssOriginal = '';
+function ss64Import(source) {
+  const starts = [...source.matchAll(/^[ \t]*type[ \t]+([^\r\n;]+).*$/gim)];
+  ssBlocks = starts.map((m,i)=>({name:m[1].trim(),text:source.slice(m.index,starts[i+1]?.index).trimEnd()}));
+  const choices=document.getElementById('ss64_unit');
+  setOptions(choices,ssBlocks.length?ssBlocks.map((block,i)=>[String(i),block.name]):[['','No units loaded']]);
+  choices.value=ssBlocks.length?'0':'';
+  loadSs64Unit();
+  document.getElementById('ss64_import_status').textContent=ssBlocks.length?ssBlocks.length+' unit entries loaded.':'No unit entries found. An EDU entry starts with a type line.';
+}
+function loadSs64Unit() {
+  const index=document.getElementById('ss64_unit').value;
+  ssOriginal=index===''?'':ssBlocks[Number(index)]?.text || '';
+  const values={};
+  for (const line of ssOriginal.split(/\r?\n/)) {
+    const m=line.match(/^\s*([a-z_]+)\s+([^;]*)/i);
+    if (m && !Object.hasOwn(values,m[1].toLowerCase())) values[m[1].toLowerCase()]=m[2].trim();
+  }
+  for (const key of Object.keys(SS64_FIELDS)) formNode(ssPanel,key).value=values[key]||'';
+  renderSs64();
+}
+function renderSs64() {
+  const fields=systemValues(ssPanel), seen=new Set();
+  const lines=ssOriginal ? ssOriginal.split(/\r?\n/).flatMap(line=>{
+    const m=line.match(/^(\s*([a-z_]+)\s+)([^;]*)(;.*)?$/i);
+    const key=m?.[2].toLowerCase();
+    if (!m||!Object.hasOwn(fields,key)||seen.has(key)) return [line];
+    seen.add(key);
+    if (fields[key]===m[3].trim()) return [line];
+    return fields[key]?[m[1]+fields[key]+(m[4]?' '+m[4]:'')]:[];
+  }):[];
+  for (const [key,value] of Object.entries(fields)) if (value&&!seen.has(key)) lines.push(eduLine(key,value));
+  const valid=!!fields.type;
+  renderSystemOutput(ssPanel,valid?lines.join('\n')+'\n':'',valid?'Stainless Steel 6.4 EDU draft':'Enter a unit name or load an EDU entry.');
+}
+document.getElementById('ss64_load').addEventListener('click',()=>ss64Import(document.getElementById('ss64_source').value));
+document.getElementById('ss64_unit').addEventListener('change',loadSs64Unit);
+document.getElementById('ss64_blank').addEventListener('click',()=>{
+  document.getElementById('ss64_unit').selectedIndex=-1;
+  loadSs64Unit();
+  document.getElementById('ss64_import_status').textContent='Blank draft';
+});
+document.getElementById('ss64_file').addEventListener('change',async event=>{
+  const file=event.target.files[0];
+  if (!file) return;
+  try {
+    const bytes=await file.arrayBuffer();
+    const data=new Uint8Array(bytes);
+    const encoding=data[0]===255&&data[1]===254?'utf-16le':data[0]===254&&data[1]===255?'utf-16be':'utf-8';
+    let content;
+    try {content=new TextDecoder(encoding,{fatal:true}).decode(bytes);}
+    catch {content=new TextDecoder('windows-1252').decode(bytes);}
+    ss64Import(content);
+  } catch {
+    document.getElementById('ss64_import_status').textContent='Could not read that EDU file.';
+  }
+  event.target.value='';
+});
+for (const [key,panel] of Object.entries(systemPanels)) {
+  panel.addEventListener('input',event=>{
+    if (event.target.matches('input[name]')) (key==='cr02'?renderCr02:renderSs64)();
+  });
+  if (key==='cr02') panel.addEventListener('change',event=>{if (event.target.matches('select[name]')) renderCr02();});
+  panel.addEventListener('click',async event=>{
+    const action=event.target.dataset.action;
+    if (!action) return;
+    const output=panel.querySelector('.system-output').textContent;
+    if (!output) return;
+    if (action==='download') downloadText(output,'export_descr_unit_'+key+'.txt');
+    if (action==='copy') {
+      const status=panel.querySelector('.system-status');
+      try {await navigator.clipboard.writeText(output);status.textContent='EDU copied.';}
+      catch {status.textContent='Clipboard unavailable. Use Download EDU.';}
+    }
+  });
+}
+function switchBuilderSystem() {
+  const system=systemSelect.value;
+  const legacy=system==='cr01';
+  legacyTabs.hidden=legacyBuilder.hidden=legacyEditor.hidden=!legacy;
+  for (const [key,panel] of Object.entries(systemPanels)) panel.hidden=key!==system;
+  if (system==='cr02') renderCr02();
+  if (system==='ss64') renderSs64();
+}
+systemSelect.addEventListener('change',switchBuilderSystem);
+switchBuilderSystem();
+
 </script>
 </body>
 </html>

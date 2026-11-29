@@ -1,0 +1,150 @@
+/* Combat Reforged 0.2 uses the Combat Reforged Bible's class-specific tables. */
+const CR02_QUALITIES = CR02_TABLES[33].map(row => row[0]);
+const CR02_GRADES = CR02_TABLES[34].map(row => row[0]);
+const CR02_CLASSES = ['Light', 'Heavy', 'Spearman', 'Skirmish', 'Missile'];
+const CR02_COLUMNS = {
+  infantry: {Light:[36,37,0,38,39,40,41,42,43], Heavy:[36,37,0,38,39,40,41,42,43],
+    Spearman:[44,45,0,46,47,48,49,50,51], Skirmish:[55,0,52,56,57,58,59,60,61,53],
+    Missile:[65,0,62,66,67,68,69,70,71,63]},
+  cavalry: {Light:[72,0,0,76,73,77,78,79,80,0,74,75,81,82],
+    Skirmish:[86,0,83,90,87,91,92,93,94,84,88,89,95,96],
+    Missile:[100,0,97,104,101,105,106,107,108,98,102,103,109,110]}
+};
+CR02_COLUMNS.cavalry.Heavy = CR02_COLUMNS.cavalry.Light;
+CR02_COLUMNS.cavalry.Spearman = CR02_COLUMNS.cavalry.Light;
+
+function cr02Number(value) {
+  return Number(String(value ?? '').replaceAll('−', '-').match(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)/)?.[0] || 0);
+}
+
+function cr02Lookup(table, name, column = 0, group = 0) {
+  const rows = CR02_TABLES[table] || [];
+  return rows.slice(group).find(row => row[column] === name) || [];
+}
+
+function cr02Options(category, unitClass) {
+  const [melee,twoHanded,ranged,effects,modifiers,armor,armorMods,shields,shieldMods,rangedMods,charge,chargeMods,mounts,mountRoles] = CR02_COLUMNS[category][unitClass];
+  const weapons = [[ranged,'ranged'],[melee,'melee'],[twoHanded,'two-handed'],[charge,'charge']].flatMap(([table,kind]) =>
+    (CR02_TABLES[table] || []).map((row, index) => ({id:table+'-'+index, name:row[0], kind, row})));
+  return {weapons,effects,modifiers,armor,armorMods,shields,shieldMods,rangedMods,chargeMods,mounts,mountRoles};
+}
+
+function cr02Correct(weapon) {
+  const rules = CR02_TABLES[125];
+  const apply = row => {
+    if (!row) return false;
+    for (const [key,col] of [['attack',1],['charge',2],['defense',3],['delay',4],['heat',5]]) {
+      weapon[key] += cr02Number(row[col]);
+    }
+    return true;
+  };
+  apply(rules.find(row => row[0] === weapon.delay + ' delay?'));
+  const adjustedDefense = apply(rules.find(row => row[0] === weapon.defense + ' defense?'));
+  if (!adjustedDefense) apply(rules.slice(8,11).find(row => row[0] === weapon.attack + ' attack?'));
+  apply(rules.slice(12).find(row => row[0] === weapon.attack + ' attack?'));
+  weapon.attack = Math.max(1, weapon.attack);
+  weapon.delay = Math.max(0, weapon.delay);
+  return weapon;
+}
+
+function cr02Compute(fields) {
+  const {category, unitClass, quality, grade, drilling, origin} = fields;
+  const mounted = category === 'cavalry';
+  const options = cr02Options(category, unitClass);
+  const downgrade = unitClass === 'Missile' ? 2 : unitClass === 'Skirmish' ? 1 : 0;
+  const meleeQuality = CR02_QUALITIES[Math.min(CR02_QUALITIES.length - 1, CR02_QUALITIES.indexOf(quality) + downgrade)];
+  const armor = cr02Lookup(options.armor, fields.armor);
+  const shield = cr02Lookup(options.shields, fields.shield);
+  const mount = cr02Lookup(options.mounts, fields.mount);
+  const pony = /pony/.test(mount[0] || '');
+  const role = cr02Lookup(options.mountRoles, pony ? 'All ponies' : fields.mountRole);
+  const geographic = cr02Lookup(31, origin);
+  const drillingRow = cr02Lookup(35, drilling);
+  const cost = cr02Lookup(34, grade);
+  const n = cr02Number;
+  const errors = [];
+  const resolveWeapon = (id, projectile, effectName) => {
+    const selected = options.weapons.find(item => item.id === id);
+    if (!selected) return null;
+    const {name, kind, row} = selected;
+    if (kind === 'ranged') {
+      const descriptor = row[5];
+      const col = /Composite Bow Type/i.test(descriptor) ? 2 : /Simple Bow Type/i.test(descriptor) ? 1 :
+        /javelin|pilum/i.test(name) ? 3 : /crossbow|arbalest/i.test(name) ? 4 : 5;
+      const [range, attack] = (cr02Lookup(options.rangedMods, grade, 7)[col + 7] || '').split('/');
+      return {name, kind, attack:n(row[1])+n(cr02Lookup(options.rangedMods, quality)[col])+n(attack),
+        charge:0, defense:0, range:Math.max(0,n(row[2])+n(range)), ammo:n(row[4]), heat:n(row[3]), delay:0,
+        projectile, descriptor, animation:mounted ? row[6] : row[armor[6]?.startsWith('Slow')?6:armor[6]?.startsWith('Med')?7:8]};
+    }
+    const chargeWeapon = kind === 'charge';
+    const group = !mounted && /spear|pike/i.test(name) ? 7 : 0;
+    const modTable = chargeWeapon ? options.chargeMods : options.modifiers;
+    const q = cr02Lookup(modTable, meleeQuality, 0, group);
+    const g = cr02Lookup(modTable, grade, 6, group);
+    const hasShield = !!shield.length && !/strapped to back/i.test(shield[0]);
+    const gripCompatible = kind !== 'two-handed' && !/heavy lance/i.test(name);
+    const effect = cr02Lookup(options.effects, chargeWeapon ? 'Mounted Charge w/ no shield' : '1H Melee w/ no shield');
+    const unshielded = (!hasShield || !gripCompatible) && kind !== 'two-handed' && name !== 'Knife';
+    const offhandDelay = gripCompatible ? n(shield[4]?.match(/Attack delay\s+([+-][\d.]+)/i)?.[1]) : 0;
+    const heavyShield = /large round|kite/i.test(shield[0] || '');
+    const halved = /defense halved/i.test(row[6] || '');
+    const result = {
+      name, kind, range:0, ammo:0, projectile:'no',
+      attack:n(row[1])+n(q[1])+n(g[7])+(unshielded?n(effect[1]):0)+(chargeWeapon?(heavyShield?-1:0):n(role[2])),
+      charge:n(row[2])+n(g[8])+(mounted?n(q[2]):0)+(chargeWeapon?n(role[3]):0)+
+        (mounted && (!chargeWeapon || /^(Spear|Non-couched)/i.test(name)) ? n(mount[6]) : 0),
+      defense:Math.floor(((chargeWeapon?0:n(row[3]))+(!mounted?n(q[2]):0))/(halved?2:1)),
+      delay:n(row[chargeWeapon?3:4])+n(q[3])+n(g[9])+offhandDelay+(unshielded?n(effect[4]):0),
+      heat:n(row[chargeWeapon?4:5])+n(q[4])+n(g[10]),
+      distance:chargeWeapon?n(row[5]):mounted?20:0, descriptor:row[6],
+      animation:mounted?row[7]:row[armor[6]?.startsWith('Slow')?7:armor[6]?.startsWith('Med')?8:9]
+    };
+    const presetEffect = cr02Lookup(options.effects,effectName);
+    for (const [stat,col] of [['attack',1],['charge',2],['defense',3],['delay',4],['heat',5]]) result[stat] += n(presetEffect[col]);
+    if (chargeWeapon && pony && name !== 'Spear') errors.push('Ponies can charge with a spear only.');
+    if (pony && /sword/i.test(name) && !/light sword/i.test(name)) errors.push('Ponies are limited to light swords.');
+    if (/braced lance/i.test(name) && !/^(Full Plate|Gothic Plate)$/.test(armor[0] || '')) errors.push('Braced lances require starting Full Plate or Gothic Plate.');
+    if (/heavy lance/i.test(name) && hasShield) errors.push('Heavy lances require an unshielded loadout.');
+    return cr02Correct(result);
+  };
+  const primary = resolveWeapon(fields.primary, fields.primaryProjectile, fields.primaryEffect);
+  const secondary = resolveWeapon(fields.secondary, fields.secondaryProjectile, fields.secondaryEffect);
+  const effectiveShield = primary?.kind === 'two-handed' && !/strapped to back/i.test(shield[0] || '') ? [] : shield;
+  const aq = cr02Lookup(options.armorMods, quality);
+  const ag = cr02Lookup(options.armorMods, grade, 5);
+  // Unarmored units have no physical armor to improve. Agility remains applicable.
+  const riderArmor = n(armor[1]) ? Math.max(0,n(armor[3])+n(aq[1])+n(ag[6])) : 0;
+  const arm = (mounted ? Math.round(0.67*riderArmor+n(mount[3])) : riderArmor) + (/Armor \+1/i.test(effectiveShield[4] || '')?1:0);
+  const defense = Math.max(0,n(armor[7])+n(armor[3]?.match(/\+(\d+)\s*def/)?.[1])+n(aq[3])+n(ag[8])+n(primary?.defense)+n(effectiveShield[2])+n(role[4]));
+  const shieldValue = n(effectiveShield[1]);
+  const shieldDefense = shieldValue ? Math.max(0,shieldValue+n(cr02Lookup(options.shieldMods, grade)[1])) : 0;
+  const heat = n(geographic[1])+n(armor[4])+n(aq[2])+n(ag[7])+n(effectiveShield[3])+n(mount[5])+n(role[7])+n(primary?.heat);
+  const terrainCol = (mounted?5:2) + (/^Heavy/.test((mounted?mount[7]:armor[8])||'')?2:/^Med/.test((mounted?mount[7]:armor[8])||'')?1:0);
+  const sizeColumn = mounted?1:unitClass==='Spearman'?(/pike/i.test(primary?.name || '')?4:3):unitClass==='Skirmish'?5:unitClass==='Missile'?6:2;
+  const massBase = CR02_TABLES[113][Math.min(5,n(armor[9]))];
+  const massModifier = name => n(cr02Lookup(114,name)[1]);
+  const massMultiplier = primary?.kind === 'two-handed' ?
+    (/spear|pike|halberd|billhook|voulge|swordstaff|poll/i.test(primary.name) ? 1.5 : 1.25) : 1;
+  const mass = Math.max(0.1, (mounted ? n(mount[4])+n(role[6]) : n(massBase?.[1]))+
+    massModifier(quality.replace(' Quality','')) + massModifier(unitClass+' game class') + massModifier((effectiveShield[0]||'')+' shield')) * massMultiplier;
+  const archetypeMorale = { 'Martial Nobility':'Feudal', 'Religious Order':'Religious Order', 'Urban Militia':'Urban Militia',
+    'Rural Militia':'Rural Militia', 'Warrior Levies':'Warrior Levies', 'Emergency Levies':'Emergency Levies' };
+  const morale = Math.max(1,n(cr02Lookup(120,quality.replace(' Quality',''))[1])+n(role[8])+
+    n(cr02Lookup(121,unitClass+' game class')[1])+n(cr02Lookup(121,drillingRow[1]+' Training')[1])+
+    n(cr02Lookup(121,archetypeMorale[fields.archetype])[1]));
+  const discipline = (cr02Lookup(122,quality.replace(' Quality',''),0,fields.archetype==='Late Professionals'?0:7)[downgrade+1] || 'Normal').toLowerCase();
+  const health = cr02Lookup(112,(mounted?'Cavalry':'Infantry')+' ('+unitClass+') class');
+  const formationTable = mounted?119:116;
+  const formationColumn = unitClass==='Spearman'?2:/crossbow|arbalest/i.test(primary?.name||'')?3:/javelin|pilum/i.test(primary?.name||'')?4:downgrade===1?5:downgrade===2?6:1;
+  const formationRow = mounted ? cr02Lookup(formationTable, /javelin/i.test(primary?.name||'')?'Javelin':unitClass==='Heavy'?'Western Charge Heavy Cavalry':'Other') :
+    cr02Lookup(formationTable,quality.replace(' Quality',''));
+  const rawFormation = formationRow[mounted?1:formationColumn] || '';
+  const drillingDelta = n(drillingRow[2]);
+  const formation = rawFormation.includes(',') ? rawFormation.split(',').map(s=>+(n(s)+drillingDelta).toFixed(2)).join(', ') : '';
+  const baseSpeed = mounted ? n(mount[2])+n(role[5]) : n(CR02_TABLES[115].find(r=>r[0]===armor[6])?.[2]);
+  const speed = +(baseSpeed+n(effectiveShield[4]?.match(/mov_speed_mod\s+([+-][\d.]+)/)?.[1])).toFixed(2);
+  return {primary,secondary,meleeQuality,arm,defense,shield:shieldDefense,heat,terrain:geographic[terrainCol],speed,
+    morale,discipline,training:drillingRow[1],formation,health:n(health[1]),autoResolve:Math.max(0,n(health[2])-(CR02_QUALITIES.indexOf(quality)>=4?1:0)),
+    size:n(cr02Lookup(111,fields.archetype)[sizeColumn]),mass:+mass.toFixed(4),mount:fields.mount,
+    recruit:Math.round(n(fields.recruit)*(1+n(cost[1])/100)),upkeep:Math.round(n(fields.upkeep)*(1+n(cost[2])/100)),errors};
+}

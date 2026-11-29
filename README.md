@@ -50,3 +50,20 @@ To use an already installed compatible browser instead, set `SSR_BROWSER_EXECUTA
 Phase A changes only untouched bill/greatsword attribute defaults. Hook/Drag remains a **Custom proposal — no engine runtime** with unspecified chance/lockout and no animation ID. See `docs/handoffs/Phase_A_Implementation_Report_2026-10-13.md` for verification and migration details.
 
 Overall unit attributes are selected in grouped checkboxes above Extra attributes. The free-text field remains available for unlisted tags. Command stays in Unit Subtypes, sapping controls mirror each other, and attributes inherited from archetypes are shown as such. Forest hiding defaults to foot infantry but an explicit opt-out is saved. Desert Raider and Forest Ambusher each add +2 to the respective `stat_ground` value; their names are not emitted as unit attributes.
+
+### Unit-building systems
+
+The selector at the top keeps the three editing workflows independent. Combat
+Reforged 0.1 is the existing preset builder and item editor. Combat Reforged 0.2
+uses the Bible's infantry and cavalry tables for class-specific loadouts, unit
+quality, and equipment grades. Ranged units keep their existing projectile IDs.
+Weapon effects that require unverified runtime support are outside the 0.2
+calculation and export.
+
+Stainless Steel 6.4 edits direct EDU values. Load an original SS6.4 EDU file or
+paste a unit to start from stock stats, or start with a blank entry. The editor
+keeps fields and comments outside its form when exporting an imported entry.
+
+The checked-in 0.2 tables are the November 29, 2026 snapshot of the Combat
+Reforged Bible. Numeric rules can be checked without a browser with
+`node tests/test_system_rules.cjs`.
