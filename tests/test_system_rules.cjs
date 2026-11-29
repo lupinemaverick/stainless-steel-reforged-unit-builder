@@ -5,7 +5,9 @@ const vm = require('node:vm');
 
 const root = path.join(__dirname, '../src');
 const CR02_TABLES = require('../src/combat_v02_tables.json');
-const context = vm.createContext({CR02_TABLES});
+const CR02_REFERENCE = require('../src/combat_v02_reference.json');
+const context = vm.createContext({CR02_TABLES,CR02_REFERENCE});
+vm.runInContext(fs.readFileSync(path.join(root, 'combat_v02_reference.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(root, 'combat_v02.js'), 'utf8'), context);
 const {cr02Options, cr02Compute, cr02Correct} = context;
 
@@ -28,7 +30,8 @@ assert.equal(skirmish.meleeQuality, 'Inferior Quality');
 assert.equal(missile.primary.attack, 2);
 assert.equal(missile.primary.range, 140);
 assert.equal(missile.meleeQuality, 'Deficient Quality');
-assert.equal(missile.primary.projectile, 'average_mounted_missile_war_arrow');
+assert.equal(missile.primary.projectile, null); // Reject a synthesized ID missing from the RC2.0 reference.
+assert.ok(Object.hasOwn(CR02_REFERENCE.projectiles,compute('Missile','War bow',{primaryProjectile:''}).primary.projectile));
 assert.equal(compute('Missile','War bow',{quality:'Deficient Quality'}).meleeQuality,'Deficient Quality');
 
 const foot = compute('Missile','Longbow', {category:'infantry', quality:'Exceptional Quality', grade:'Masterwork Grade'});
@@ -46,6 +49,10 @@ for (const category of ['infantry','cavalry']) for (const unitClass of ['Light',
   assert.equal(options.weapons.some(w=>w.kind==='ranged'),['Skirmish','Missile'].includes(unitClass));
   for (const weapon of options.weapons) {
     const unit=cr02Compute({...fields,category,unitClass,primary:weapon.id});
+    if (weapon.kind==='ranged'){
+      const auto=cr02Compute({...fields,category,unitClass,primary:weapon.id,primaryProjectile:''});
+      assert.ok(Object.hasOwn(CR02_REFERENCE.projectiles,auto.primary.projectile),weapon.name);
+    }
     for(const stat of ['attack','charge','defense','delay','heat','range','ammo']) {
       assert.ok(Number.isFinite(unit.primary[stat]), [category,unitClass,weapon.name,stat].join(' / '));
     }
@@ -77,3 +84,17 @@ const levy = compute('Light','Knife',{category:'infantry',archetype:'Emergency L
 assert.equal(levy.recruit,500);
 assert.equal(levy.training,'untrained');
 console.log('Combat Reforged 0.2 archetype defaults passed');
+
+const knight = compute('Heavy','Couched lance',{
+  archetype:'Martial Nobility', quality:'', grade:'', drilling:'', armor:'Heavy Mail', shield:'Heater',
+  mount:'heavy horse', mountRole:'', recruit:'', upkeep:''
+});
+assert.equal(knight.mountAsset.id,'heavy horse lancer');
+assert.equal(knight.formation,'1.5, 4.4, 2.5, 6');
+assert.equal(knight.speed,1.05);
+assert.equal(knight.mass,1);
+assert.equal(knight.mountMass,5.5);
+assert.equal(knight.recruit,1221);
+assert.equal(knight.upkeep,630);
+const invalidMount = compute('Heavy','Couched lance',{mount:'heavy horse',mountRole:'Lancer',mountId:'fake horse'});
+assert.equal(invalidMount.mountAsset,undefined);

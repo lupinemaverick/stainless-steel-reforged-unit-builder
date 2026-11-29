@@ -56,7 +56,12 @@ Overall unit attributes are selected in grouped checkboxes above Extra attribute
 The selector at the top keeps the three editing workflows independent. Combat
 Reforged 0.1 is the existing preset builder and item editor. Combat Reforged 0.2
 uses the Bible's infantry and cavalry tables for class-specific loadouts, unit
-quality, and equipment grades. Ranged units keep their existing projectile IDs.
+quality, and equipment grades. The builder resolves mount and projectile IDs from the RC2.0 base EDU reference.
+When the exact projectile quality or class variant is absent, it offers the
+closest existing ID in the same weapon family. For mounted units the EDU uses
+rider mass and shows mount mass separately. Cost fields start with editable
+RC2.0 class benchmarks, using Feudal Knights for heavy cavalry. Unit names,
+dictionary keys, faction ownership and model IDs come from the unit designer.
 Weapon effects that require unverified runtime support are outside the 0.2
 calculation and export.
 

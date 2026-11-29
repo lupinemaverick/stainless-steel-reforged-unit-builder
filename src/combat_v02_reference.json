@@ -1,0 +1,581 @@
+{
+  "mounts": {
+    "alt barded horse brawler lancer": 3,
+    "armoured horse brawler charger": 3,
+    "armoured horse charger": 3,
+    "armoured horse lancer": 3,
+    "barded horse brawler": 2,
+    "barded horse brawler charger": 3,
+    "barded horse brawler lancer": 3,
+    "barded horse charger": 3,
+    "barded horse charger lancer": 3,
+    "barded horse lancer": 3,
+    "camel HA": 3,
+    "camel charger": 2,
+    "cataphract armoured horse brawler": 3,
+    "cataphract armoured horse charger": 3,
+    "destrier horse brawler lancer": 3,
+    "early barded horse brawler lancer": 3,
+    "early eastern armoured horse brawler": 3,
+    "early heavy horse HA": 3,
+    "early heavy horse brawler": 2,
+    "early heavy horse brawler charger": 3,
+    "early heavy horse charger": 3,
+    "early heavy horse charger lancer": 3,
+    "early heavy horse lancer": 3,
+    "early heavy horse lancer charger": 2,
+    "eastern armoured horse HA": 3,
+    "eastern armoured horse brawler charger": 3,
+    "eastern armoured horse charger": 3,
+    "eastern armoured horse lancer": 3,
+    "eastern barded horse charger": 3,
+    "eastern horse HA": 3,
+    "eastern horse charger lancer": 2,
+    "eastern horse lancer": 2,
+    "eastern horse lancer charger": 2,
+    "elephant": 6,
+    "fast pony": 3,
+    "french armoured horse brawler lancer": 3,
+    "french barded horse brawler lancer": 3,
+    "french mailed horse brawler lancer": 3,
+    "heavy horse brawler charger": 3,
+    "heavy horse charger": 3,
+    "heavy horse charger lancer": 3,
+    "heavy horse lancer": 2,
+    "late heavy horse charger": 3,
+    "late heavy horse lancer": 3,
+    "lith padded horse brawler lancer": 3,
+    "mailed horse brawler": 3,
+    "mailed horse brawler lancer": 3,
+    "mailed horse charger": 3,
+    "mamluk armoured horse brawler charger": 3,
+    "medium horse HA": 3,
+    "medium horse charger": 2,
+    "medium horse charger brawler": 2,
+    "medium horse lancer": 2,
+    "medium horse lancer charger": 2,
+    "mongol armoured horse brawler": 3,
+    "mongol fast pony": 3,
+    "mongol heavy horse HA": 3,
+    "order barded horse charger lancer": 3,
+    "order mailed horse charger lancer": 3,
+    "order mailed horse2 brawler lancer": 3,
+    "order mailed horse2 charger lancer": 3,
+    "pony": 2,
+    "russian armoured horse brawler": 3,
+    "russian barded horse brawler charger": 3,
+    "russian barded horse charger": 3,
+    "spanish horse": 3
+  },
+  "projectiles": {
+    "average_arquebus_bullet": [
+      "missile",
+      "missile_gunpowder",
+      "piercing",
+      "none",
+      "musket_shot_set"
+    ],
+    "average_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "average_camel_gun_bullet": [
+      "missile",
+      "missile_gunpowder",
+      "piercing",
+      "none",
+      "musket_shot_set"
+    ],
+    "average_composite_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "average_crossbow_bolt": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "average_early_arquebus_bullet": [
+      "missile",
+      "missile_gunpowder",
+      "piercing",
+      "none",
+      "musket_shot_set"
+    ],
+    "average_hand_gun_bullet": [
+      "missile",
+      "missile_gunpowder",
+      "piercing",
+      "none",
+      "musket_shot_set"
+    ],
+    "average_heavy_crossbow_bolt": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "average_javelin": [
+      "thrown",
+      "missile_mechanical",
+      "piercing",
+      "spear"
+    ],
+    "average_late_arquebus_bullet": [
+      "missile",
+      "missile_gunpowder",
+      "piercing",
+      "none",
+      "musket_shot_set"
+    ],
+    "average_missile_composite_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "average_missile_longbow_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "average_missile_war_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "average_mounted_arquebus_bullet": [
+      "missile",
+      "missile_gunpowder",
+      "piercing",
+      "none",
+      "musket_shot_set"
+    ],
+    "average_mounted_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "average_mounted_composite_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "average_mounted_javelin": [
+      "thrown",
+      "missile_mechanical",
+      "piercing",
+      "spear"
+    ],
+    "average_mounted_light_crossbow_bolt": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "average_mounted_missile_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "average_mounted_missile_composite_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "average_steel_crossbow_bolt": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "average_war_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "elite_arquebus_bullet": [
+      "missile",
+      "missile_gunpowder",
+      "piercing",
+      "none",
+      "musket_shot_set"
+    ],
+    "elite_composite_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "elite_crossbow_bolt": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "elite_heavy_crossbow_bolt": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "elite_javelin": [
+      "thrown",
+      "missile_mechanical",
+      "piercing",
+      "spear"
+    ],
+    "elite_missile_composite_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "elite_missile_longbow_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "elite_mounted_composite_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "elite_mounted_javelin": [
+      "thrown",
+      "missile_mechanical",
+      "piercing",
+      "spear"
+    ],
+    "elite_mounted_missile_composite_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "elite_musket_bullet": [
+      "missile",
+      "missile_gunpowder",
+      "piercing",
+      "none",
+      "musket_shot_set"
+    ],
+    "elite_steel_crossbow_bolt": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "elite_war_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "exceptional_composite_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "exceptional_missile_composite_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "exceptional_mounted_missile_composite_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "greek_fire": [
+      "missile",
+      "missile_gunpowder",
+      "slashing",
+      "none"
+    ],
+    "militia_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "militia_crossbow_bolt": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "militia_heavy_crossbow_bolt": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "militia_javelin": [
+      "thrown",
+      "missile_mechanical",
+      "piercing",
+      "spear"
+    ],
+    "militia_missile_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "militia_mounted_javelin": [
+      "thrown",
+      "missile_mechanical",
+      "piercing",
+      "spear"
+    ],
+    "militia_steel_crossbow_bolt": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "nahptha_bomb": [
+      "missile",
+      "missile_gunpowder",
+      "blunt",
+      "none"
+    ],
+    "peasant_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "peasant_light_crossbow_bolt": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "peasant_militia_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "peasant_militia_javelin": [
+      "thrown",
+      "missile_mechanical",
+      "piercing",
+      "spear"
+    ],
+    "peasant_militia_light_crossbow_bolt": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "superior_arquebus_bullet": [
+      "missile",
+      "missile_gunpowder",
+      "piercing",
+      "none",
+      "musket_shot_set"
+    ],
+    "superior_caliver_bullet": [
+      "missile",
+      "missile_gunpowder",
+      "piercing",
+      "none",
+      "musket_shot_set"
+    ],
+    "superior_composite_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "superior_early_arquebus_bullet": [
+      "missile",
+      "missile_gunpowder",
+      "piercing",
+      "none",
+      "musket_shot_set"
+    ],
+    "superior_early_pistol_bullet": [
+      "missile",
+      "missile_gunpowder",
+      "piercing",
+      "none",
+      "musket_shot_set"
+    ],
+    "superior_heavy_crossbow_bolt": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "superior_javelin": [
+      "thrown",
+      "missile_mechanical",
+      "piercing",
+      "spear"
+    ],
+    "superior_missile_composite_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "superior_missile_longbow_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "superior_mounted_arquebus_bullet": [
+      "missile",
+      "missile_gunpowder",
+      "piercing",
+      "none",
+      "musket_shot_set"
+    ],
+    "superior_mounted_composite_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "superior_mounted_javelin": [
+      "thrown",
+      "missile_mechanical",
+      "piercing",
+      "spear"
+    ],
+    "superior_mounted_missile_composite_arrow": [
+      "missile",
+      "missile_mechanical",
+      "piercing",
+      "none"
+    ],
+    "superior_musket_bullet": [
+      "missile",
+      "missile_gunpowder",
+      "piercing",
+      "none",
+      "musket_shot_set"
+    ],
+    "superior_pistol_bullet": [
+      "missile",
+      "missile_gunpowder",
+      "piercing",
+      "none",
+      "musket_shot_set"
+    ]
+  },
+  "costs": {
+    "cavalry:heavy": {
+      "source": "Feudal Knights",
+      "turns": 1,
+      "recruit": 1110,
+      "upkeep": 600,
+      "weaponCost": 120,
+      "armorCost": 95,
+      "customCost": 1110
+    },
+    "cavalry:spearmen": {
+      "source": "Aldari",
+      "turns": 1,
+      "recruit": 595,
+      "upkeep": 595,
+      "weaponCost": 120,
+      "armorCost": 95,
+      "customCost": 895
+    },
+    "cavalry:light": {
+      "source": "Merchant Cavalry Militia",
+      "turns": 1,
+      "recruit": 305,
+      "upkeep": 170,
+      "weaponCost": 90,
+      "armorCost": 70,
+      "customCost": 340
+    },
+    "cavalry:skirmish": {
+      "source": "Jinetes",
+      "turns": 1,
+      "recruit": 400,
+      "upkeep": 225,
+      "weaponCost": 100,
+      "armorCost": 75,
+      "customCost": 600
+    },
+    "infantry:skirmish": {
+      "source": "Turkish Javelinmen",
+      "turns": 1,
+      "recruit": 290,
+      "upkeep": 150,
+      "weaponCost": 65,
+      "armorCost": 50,
+      "customCost": 315
+    },
+    "cavalry:missile": {
+      "source": "Hoshiga Horse Archers",
+      "turns": 1,
+      "recruit": 890,
+      "upkeep": 190,
+      "weaponCost": 120,
+      "armorCost": 95,
+      "customCost": 1080
+    },
+    "infantry:missile": {
+      "source": "Longbowmen",
+      "turns": 1,
+      "recruit": 525,
+      "upkeep": 175,
+      "weaponCost": 65,
+      "armorCost": 50,
+      "customCost": 560
+    },
+    "infantry:light": {
+      "source": "Moorish Auxiliaries",
+      "turns": 1,
+      "recruit": 230,
+      "upkeep": 150,
+      "weaponCost": 75,
+      "armorCost": 55,
+      "customCost": 250
+    },
+    "infantry:spearmen": {
+      "source": "Order Spearmen",
+      "turns": 1,
+      "recruit": 405,
+      "upkeep": 300,
+      "weaponCost": 80,
+      "armorCost": 185,
+      "customCost": 610
+    },
+    "infantry:heavy": {
+      "source": "Voulgier",
+      "turns": 2,
+      "recruit": 675,
+      "upkeep": 150,
+      "weaponCost": 75,
+      "armorCost": 55,
+      "customCost": 525
+    }
+  }
+}

@@ -40,7 +40,7 @@ const identityFields = [
 const baseCosts = [['turns','Cost turns'],['recruit','Base recruitment cost'],['upkeep','Base upkeep'],
   ['customCost','Custom battle cost'],['weaponCost','Weapon upgrade cost'],['armorCost','Armour upgrade cost']];
 const weaponFields = (slot,label) => selectField(slot,label+' weapon preset')+
-  textField(slot+'Projectile','Projectile ID','type="text" placeholder="Existing descr_projectile ID"')+
+  selectField(slot+'Projectile','Projectile ID')+
   selectField(slot+'Effect','Equipment effect')+
   '<details class="full"><summary>EDU weapon settings</summary><div class="grid">'+
     textField(slot+'Technique','Technique override')+textField(slot+'Damage','Damage type override')+
@@ -65,12 +65,12 @@ const cr02Panel = createSystemPanel('cr02',
     textField('armorSound','Armour sound override')+textField('armorLevels','Armour upgrade levels')+
     textField('armorModels','Armour upgrade models'))+
   crSection('Mount (Horse Type · Breed · Barding)',selectField('mount','Mount profile')+selectField('mountRole','Mount category')+
-    textField('mountId','Mount name (EDU)','type="text" placeholder="Existing descr_mount ID"')+textField('mountHealth','Mount hit points','type="number" value="1" min="1"')+
+    selectField('mountId','Mount name (EDU)')+textField('mountHealth','Mount hit points','type="number" min="1"')+
     textField('mountEffects','Mount effects'),'mount')+
-  crSection('Formation',formationFields.map(([key,label])=>textField(key,label,'type="number" min="0" step="0.01"')).join('')+
-    textField('formationRanks','Ranks','type="number" value="4" min="1"')+textField('formationTypes','Formation types','type="text" value="square"'))+
+  crSection('Formation',formationFields.map(([key,label])=>textField(key,label,'type="number" min="0.01" step="0.01"')).join('')+
+    textField('formationRanks','Ranks','type="number" min="1"')+textField('formationTypes','Formation types','type="text" value="square"'))+
   crSection('Attributes &amp; Costs',textField('attributes','Extra attributes (comma-separated)')+
-    baseCosts.map(([key,label])=>textField(key,label,'type="number" min="0" step="1" value="'+(key==='turns'?1:0)+'"')).join(''))+
+    baseCosts.map(([key,label])=>textField(key,label,'type="number" min="0" step="1"')).join(''))+
   '<div class="toolbar"><button type="button" data-action="recalculate">Recalculate</button>'+
     '<button type="button" class="ghost" data-action="export-json">Export JSON</button></div>',
   previewBlock('Live stats summary','<div class="stats-summary"></div>')+
@@ -91,7 +91,7 @@ crSet('archetype',CR02_TABLES[111].map(row=>row[0]));
 crSet('quality',CR02_QUALITIES);
 crSet('grade',CR02_GRADES);
 crSet('drilling',CR02_TABLES[35].map(row=>row[0]));
-crSet('origin',CR02_TABLES[31].map(row=>row[0]));
+crSet('origin',CR02_TABLES[31].map(row=>row[0]).filter(Boolean));
 setOptions(crField('discipline'),[['','Use discipline guide'],...entries(['disciplined','normal','low','impetuous'])]);
 setOptions(crField('retinueRole'),[['command','Command'],['general_unit','General’s bodyguard']]);
 crField('archetype').value='Career Soldiers';
@@ -116,12 +116,24 @@ function cr02UpdateOptions() {
   crSet('armor',CR02_TABLES[opts.armor].filter(row=>row[6] && /^(Fast|Med|Slow)/.test(row[6])).map(row=>row[0]));
   crSet('shield',['None',...CR02_TABLES[opts.shields].map(row=>row[0])]);
   const mounted = category==='cavalry';
-  crSet('mount',(CR02_TABLES[opts.mounts]||[]).map(row=>row[0]));
-  crSet('mountRole',['None',...(CR02_TABLES[opts.mountRoles]||[]).map(row=>row[0])]);
+  const mountProfiles = (CR02_TABLES[opts.mounts]||[]).map(row=>row[0]).filter(profile=>cr02MountVariants(profile).length);
+  crSet('mount',mountProfiles);
+  if (mounted && (!crField('mount').dataset.initialized || !crField('mount').value)) {
+    crField('mount').value=mountProfiles.includes('heavy horse')?'heavy horse':mountProfiles[0];
+    crField('mount').dataset.initialized='true';
+  }
+  const variants = mounted ? cr02MountVariants(crField('mount').value) : [];
+  setOptions(crField('mountRole'),[['','Automatic'],...entries([...new Set(variants.map(variant=>variant.role))])]);
+  const selectedRole = crField('mountRole').value;
+  const choices = variants.filter(variant=>!selectedRole || variant.role===selectedRole);
+  setOptions(crField('mountId'),[['','Automatic'],...entries(choices.map(variant=>variant.id))]);
   cr02Panel.querySelector('[data-section="mount"]').hidden=!mounted;
   crField('retinueRole').closest('label').hidden=!cr02Archetype(crField('archetype').value).commandChoice;
   for (const slot of ['primary','secondary']) {
-    const kind=opts.weapons.find(w=>w.id===crField(slot).value)?.kind;
+    const selected=opts.weapons.find(w=>w.id===crField(slot).value);
+    const kind=selected?.kind;
+    const projectiles = kind==='ranged' ? cr02ProjectileChoices(selected.name,crField('quality').value,category,unitClass) : [];
+    setOptions(crField(slot+'Projectile'),[['',projectiles[0]?'Automatic · '+projectiles[0]:'Automatic'],...entries(projectiles)]);
     crField(slot+'Projectile').closest('label').hidden=kind!=='ranged';
     crField(slot+'Effect').closest('label').hidden=!kind||kind==='ranged';
     crSet(slot+'Effect',['None',...CR02_TABLES[opts.effects].map(r=>r[0]).filter(name=>/heavy weapon|rustic/i.test(name))]);
@@ -144,66 +156,81 @@ function cr02Edu(fields,stats) {
   const {primary,secondary} = stats;
   const errors = [...stats.errors];
   if (!fields.type || !fields.dictionary || !fields.soldierModel || !fields.ownership) errors.push('Enter the unit name, dictionary key, soldier model and ownership.');
-  if (fields.category==='cavalry' && !fields.mountId) errors.push('Enter an existing mount ID from descr_mount.');
-  if ([primary,secondary].some(w=>w?.kind==='ranged'&&!w.projectile)) errors.push('Enter an existing projectile ID for each ranged weapon.');
+  if (!primary) errors.push('Select a primary weapon.');
+  if (fields.category==='cavalry' && !stats.mountAsset) errors.push('Choose a mount variant compatible with the selected mount profile and role.');
+  if (fields.category==='cavalry' && (!Number.isInteger(stats.mountHealth) || stats.mountHealth<1)) errors.push('Mount hit points must be a positive integer.');
+  if ([primary,secondary].some(w=>w?.kind==='ranged'&&!w.projectile)) errors.push('No compatible projectile is selected. Choose a projectile from the weapon’s registered IDs.');
   const formationDefaults = (stats.formation || '').split(/,\s*/);
   const formation = formationFields.map(([key],i)=>fields[key] || formationDefaults[i] || '').join(', ');
-  if (!/^\s*\d+(?:\.\d+)?(?:\s*,\s*\d+(?:\.\d+)?){3}\s*$/.test(formation)) errors.push('Enter four formation spacing values.');
+  if (formation.split(',').some(value=>!Number.isFinite(Number(value)) || Number(value)<=0)) errors.push('Formation spacing must contain four positive values.');
   if (errors.length) return {errors,text:'',unit:null};
   const lines = [];
   const unit = {display_name:fields.displayName,soldier_model:fields.soldierModel,soldier_count:stats.size,
     soldier_extras:0,soldier_mass:stats.mass,move_speed_mod:stats.speed,health_man:stats.health,
-    health_mount:fields.category==='cavalry'?(fields.mountHealth || 1):null,quality:fields.quality,category_comment:fields.archetype};
+    health_mount:stats.mountHealth,quality:fields.quality,category_comment:fields.archetype};
   const add = (key,value) => {if (value!==null && value!==undefined && value!=='') lines.push(eduLine(key,value));};
   add('type',fields.type); add('dictionary',fields.dictionary); add('category',fields.category);
   add('class',fields.unitClass==='Spearman'?'spearmen':fields.unitClass.toLowerCase());
-  add('voice_type',fields.voice); add('accent',fields.accent);
-  for (const key of ['type','dictionary','category','voice_type','accent','ownership']) unit[key]=fields[key==='voice_type'?'voice':key];
+  unit.voice_type=fields.voice || (fields.retinueRole==='general_unit'?'General':fields.unitClass==='Heavy'?'Heavy':'Light');
+  add('voice_type',unit.voice_type); add('accent',fields.accent);
+  for (const key of ['type','dictionary','category','accent','ownership']) unit[key]=fields[key];
   unit.class=fields.unitClass==='Spearman'?'spearmen':fields.unitClass.toLowerCase();
-  unit.mount=fields.category==='cavalry'?fields.mountId:null;
-  unit.mount_effect=unit.mount?fields.mountEffects:null;
+  unit.mount=stats.mountAsset?.id;
+  unit.mount_effect=unit.mount?(fields.mountEffects || 'elephant -4, camel -4'):null;
   unit.officers=fields.officers;
-  for (const officer of tags(fields.officers)) add('officer',officer);
   add('soldier',[fields.soldierModel,stats.size,0,stats.mass].join(', '));
-  add('mount',fields.category==='cavalry'?fields.mountId:null);
-  add('mount_effect',fields.category==='cavalry'?fields.mountEffects:null);
+  for (const officer of tags(fields.officers)) add('officer',officer);
+  add('mount',unit.mount);
+  add('mount_effect',unit.mount_effect);
   const attrs = [...tags(fields.attributes),...stats.attributes];
   if (fields.category==='infantry' && fields.unitClass==='Missile') attrs.push('start_not_skirmishing');
   if (fields.category==='infantry' && fields.unitClass==='Spearman') attrs.push('frighten_mounted');
   unit.attributes=[...new Set(attrs)].join(', ');
   add('attributes',unit.attributes);
-  add('formation',[formation,fields.formationRanks || 4,fields.formationTypes || 'square'].join(', '));
+  add('move_speed_mod',stats.speed);
+  add('formation',[formation,fields.formationRanks || (unit.mount?2:4),fields.formationTypes || 'square'].join(', '));
   const spacingKeys = ['formation_close_s2s','formation_close_f2b','formation_loose_s2s','formation_loose_f2b'];
   formation.split(/,\s*/).forEach((value,i)=>{unit[spacingKeys[i]]=value;});
-  unit.formation_ranks=fields.formationRanks || 4;
+  unit.formation_ranks=fields.formationRanks || (unit.mount?2:4);
   unit.formation_types=fields.formationTypes || 'square';
-  add('stat_health',stats.health+', '+(fields.category==='cavalry'?(fields.mountHealth || 1):0));
+  add('stat_health',unit.mount?[stats.health,stats.mountHealth].join(', '):stats.health);
   for (const [slot,w] of [['pri',primary],['sec',secondary]]) {
     if (!w) continue;
     const desc = (w.descriptor || '').toLowerCase();
     const inputSlot=slot==='pri'?'primary':'secondary';
-    const firearm=/arquebus|musket|gun|pistol|caliver/i.test(w.name);
     const ranged=w.kind==='ranged';
-    const damage = desc.includes('piercing')||ranged||w.kind==='charge'?'piercing':
-      desc.includes('slashing')||/sword|axe|falchion/i.test(w.name)?'slashing':'blunt';
-    const weaponType = w.kind==='ranged'?(w.name==='Javelin'?'thrown':'missile'):'melee';
-    const technique = ranged?(firearm?'gunpowder':'simple'):'melee_blade';
-    const sound = ranged ? (/crossbow|arbalest/i.test(w.name)?'crossbow':/bow/i.test(w.name)?'bow':/javelin|pilum/i.test(w.name)?'spear':'none') :
-      (/spear|lance|pike/i.test(w.name)?'spear':/sword|falchion/i.test(w.name)?'sword':/axe/i.test(w.name)?'axe':/mace|hammer|club/i.test(w.name)?'mace':'none');
+    const [weaponType,technique,damage,sound,effect] = ranged ? CR02_REFERENCE.projectiles[w.projectile] :
+      ['melee','melee_blade',desc.includes('piercing')||w.kind==='charge'?'piercing':
+        desc.includes('slashing')||/sword|axe|falchion/i.test(w.name)?'slashing':'blunt',
+        /spear|lance|pike/i.test(w.name)?'spear':/sword|falchion/i.test(w.name)?'sword':
+          /axe/i.test(w.name)?'axe':/mace|hammer|club|mallet/i.test(w.name)?'mace':'none'];
     const values=[w.attack,w.charge,w.projectile,w.range,w.ammo,weaponType,fields[inputSlot+'Technique'] || technique,
       fields[inputSlot+'Damage'] || damage,fields[inputSlot+'Sound'] || sound,w.delay,1];
     ['attack','charge','missile','range','ammo','weapon_type','tech','damage','sound','delay','skel'].forEach((name,i)=>{
       unit[slot+'_'+name]=values[i];
     });
     unit[slot+'_attr']=nativeWeaponAttributes(w.descriptor);
+    unit[slot+'_effect']=effect;
+    if (effect) values.splice(-2,0,effect);
     add('stat_'+slot,values.join(', '));
-    add('stat_'+slot+'_attr',unit[slot+'_attr']);
+    add('stat_'+slot+'_attr',unit[slot+'_attr'] || 'no');
   }
   add('stat_pri_armour',[stats.arm,stats.defense,stats.shield,fields.armorSound || (stats.arm?'metal':'flesh')].join(', '));
+  if (unit.mount) {
+    Object.assign(unit,{sec_armour:0,sec_def_skill:0,sec_armour_sound:'flesh',mount_mass:stats.mountMass});
+    add('stat_sec_armour','0, 0, flesh');
+  }
   add('stat_heat',stats.heat); add('stat_ground',stats.terrain);
   add('stat_mental',[stats.morale,stats.discipline,stats.training].join(', '));
-  add('stat_charge_dist',primary.distance || null);
-  add('stat_cost',[fields.turns,stats.recruit,stats.upkeep,fields.weaponCost,fields.armorCost,fields.customCost].join(', '));
+  unit.charge_dist=primary.distance || 30;
+  unit.fire_delay=0;
+  unit.food='60, 300';
+  unit.stat_stl=Math.max(1,Math.floor(stats.size/4));
+  add('stat_charge_dist',unit.charge_dist);
+  add('stat_fire_delay',unit.fire_delay);
+  add('stat_food',unit.food);
+  add('stat_cost',[stats.turns,stats.recruit,stats.upkeep,stats.weaponCost,stats.armorCost,stats.customCost].join(', '));
+  add('stat_stl',unit.stat_stl);
   add('ownership',fields.ownership);
   add('armour_ug_levels',fields.armorLevels);
   add('armour_ug_models',fields.armorModels);
@@ -213,9 +240,9 @@ function cr02Edu(fields,stats) {
   }
   Object.assign(unit,{armour:stats.arm,def_skill:stats.defense,shield:stats.shield,
     armour_sound:fields.armorSound || (stats.arm?'metal':'flesh'),heat:stats.heat,morale:stats.morale,
-    discipline:stats.discipline,training:stats.training,charge_dist:primary.distance,
-    cost_turns:fields.turns,cost_construct:stats.recruit,cost_upkeep:stats.upkeep,cost_weapon_upg:fields.weaponCost,
-    cost_armour_upg:fields.armorCost,cost_custom:fields.customCost,armour_ug_levels:fields.armorLevels,armour_ug_models:fields.armorModels});
+    discipline:stats.discipline,training:stats.training,
+    cost_turns:stats.turns,cost_construct:stats.recruit,cost_upkeep:stats.upkeep,cost_weapon_upg:stats.weaponCost,
+    cost_armour_upg:stats.armorCost,cost_custom:stats.customCost,armour_ug_levels:fields.armorLevels,armour_ug_models:fields.armorModels});
   (stats.terrain || '').split(/,\s*/).forEach((value,i)=>{unit[['scrub','sand','forest','snow'][i]]=value;});
   return {errors,text:lines.join('\n')+'\n',unit};
 }
@@ -250,6 +277,14 @@ function renderCr02() {
     .filter(([value])=>value).map(([value,label])=>signed(value)+' '+label);
   cr02Panel.querySelector('[data-archetype-bonuses]').textContent=modifiers.length?'Archetype modifiers · '+modifiers.join(' · '):'';
   for (const [i,[key]] of formationFields.entries()) crField(key).placeholder=s.formation.split(/,\s*/)[i] || '';
+  crField('formationRanks').placeholder=fields.category==='cavalry'?'2':'4';
+  crField('mountHealth').placeholder=s.mountAsset?.health??'';
+  crField('mountEffects').placeholder='elephant -4, camel -4';
+  for (const [key] of baseCosts) crField(key).placeholder=s.budget[key];
+  if (s.mountAsset) {
+    crField('mountId').options[0].text='Automatic · '+s.mountAsset.id;
+    crField('mountRole').options[0].text='Automatic · '+s.mountRole;
+  }
   const out=cr02Edu(fields,s);
   cr02Panel.querySelector('.cr-csv').textContent=out.unit?toCsv(out.unit):'';
   cr02Panel.querySelector('.cr-log').textContent=[
@@ -257,6 +292,8 @@ function renderCr02() {
     'Baseline morale '+s.baseMorale+' → '+s.morale+' after modifiers',
     'Archetype modifiers · '+(modifiers.join(' · ') || 'none'),
     'Effective melee quality · '+s.meleeQuality,
+    'Starting cost preset · RC2.0 '+s.budget.source,
+    ...(s.mountAsset?['Mount · '+s.mountAsset.id+'  |  Rider mass '+s.mass+'  |  Mount mass '+s.mountMass]:[]),
     'Movement modifier · '+s.speed+'  |  Terrain · '+(s.terrain || 'unspecified'),
     ...[s.primary,s.secondary].filter(Boolean).map(w=>w.name+' · '+(w.animation || 'animation unspecified')+
       (w.kind==='ranged'?' · '+w.range+' range · '+w.ammo+' ammo':'')+(w.descriptor?' · '+w.descriptor:''))

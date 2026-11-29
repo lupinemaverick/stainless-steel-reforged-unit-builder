@@ -14,7 +14,7 @@ CR02_COLUMNS.cavalry.Heavy = CR02_COLUMNS.cavalry.Light;
 CR02_COLUMNS.cavalry.Spearman = CR02_COLUMNS.cavalry.Light;
 
 function cr02Number(value) {
-  return Number(String(value ?? '').replaceAll('−', '-').match(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)/)?.[0] || 0);
+  return Number(String(value ?? '').trim().replaceAll('−', '-').match(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)/)?.[0] || 0);
 }
 
 function cr02Lookup(table, name, column = 0, group = 0) {
@@ -92,11 +92,23 @@ function cr02Compute(fields) {
   const shield = cr02Lookup(options.shields, fields.shield);
   const mount = cr02Lookup(options.mounts, fields.mount);
   const pony = /pony/.test(mount[0] || '');
-  const role = cr02Lookup(options.mountRoles, pony ? 'All ponies' : fields.mountRole);
-  const geographic = cr02Lookup(31, origin);
-  const drillingRow = cr02Lookup(35, drilling);
-  const cost = cr02Lookup(34, grade);
+  const primaryChoice = options.weapons.find(item=>item.id===fields.primary);
+  const mountVariants = mounted ? cr02MountVariants(fields.mount || '') : [];
+  const preferredRole = pony ? 'All ponies' : fields.mountRole || mountVariants.find(variant=>variant.id===fields.mountId)?.role ||
+    (primaryChoice?.kind==='ranged'?'HA/Javelin':primaryChoice?.kind==='charge'?'Lancer':'Charger');
+  const mountRole = mountVariants.some(variant=>variant.role===preferredRole) ? preferredRole : mountVariants[0]?.role;
+  const disciplineGuide = cr02Lookup(122,quality.replace(' Quality',''),0,fields.archetype==='Late Professionals'?0:7)[downgrade+1];
+  const discipline = (fields.discipline ?? baseline.discipline) || (disciplineGuide || 'Normal').toLowerCase();
+  const derivedMount = mounted ? cr02MountChoice(fields.mount || '',mountRole,meleeQuality,discipline,
+    baseline.commandChoice?fields.retinueRole:null,unitClass) : null;
+  const mountAsset = fields.mountId ? mountVariants.find(variant=>variant.id===fields.mountId&&variant.role===mountRole) : derivedMount;
+  const role = cr02Lookup(options.mountRoles,mountRole);
+  const geographic = cr02Lookup(31,origin || 'Western Europe');
+  const drillingRow = cr02Lookup(35,drilling);
+  const cost = cr02Lookup(34,grade);
+  const budget = cr02CostDefaults(category,unitClass);
   const n = cr02Number;
+  const input = (key,fallback) => fields[key]===undefined || fields[key]==='' ? fallback : n(fields[key]);
   const errors = [];
   const resolveWeapon = (id, projectile, effectName) => {
     const selected = options.weapons.find(item => item.id === id);
@@ -107,9 +119,11 @@ function cr02Compute(fields) {
       const col = /Composite Bow Type/i.test(descriptor) ? 2 : /Simple Bow Type/i.test(descriptor) ? 1 :
         /javelin|pilum/i.test(name) ? 3 : /crossbow|arbalest/i.test(name) ? 4 : 5;
       const [range, attack] = (cr02Lookup(options.rangedMods, grade, 7)[col + 7] || '').split('/');
+      const choices = cr02ProjectileChoices(name,quality,category,unitClass);
+      const projectileId = projectile || choices[0];
       return {name, kind, attack:n(row[1])+baseline.attack+n(cr02Lookup(options.rangedMods, quality)[col])+n(attack),
         charge:0, defense:0, range:Math.max(0,n(row[2])+n(range)), ammo:n(row[4]), heat:n(row[3]), delay:0,
-        projectile, descriptor, animation:mounted ? row[6] : row[armor[6]?.startsWith('Slow')?6:armor[6]?.startsWith('Med')?7:8]};
+        projectile:choices.includes(projectileId)?projectileId:null, descriptor, animation:mounted ? row[6] : row[armor[6]?.startsWith('Slow')?6:armor[6]?.startsWith('Med')?7:8]};
     }
     const chargeWeapon = kind === 'charge';
     const group = !mounted && /spear|pike/i.test(name) ? 7 : 0;
@@ -160,8 +174,10 @@ function cr02Compute(fields) {
   const massModifier = name => n(cr02Lookup(114,name)[1]);
   const massMultiplier = primary?.kind === 'two-handed' ?
     (/spear|pike|halberd|billhook|voulge|swordstaff|poll/i.test(primary.name) ? 1.5 : 1.25) : 1;
-  const mass = Math.max(0.1, (mounted ? n(mount[4])+n(role[6]) : n(massBase?.[1]))+
-    massModifier(quality.replace(' Quality','')) + massModifier(unitClass+' game class') + massModifier((effectiveShield[0]||'')+' shield')) * massMultiplier;
+  // RC2 cavalry EDU uses a rider mass of 1; horse mass belongs to descr_mount.
+  const mass = mounted ? 1 : Math.max(0.1,n(massBase?.[1]) + massModifier(quality.replace(' Quality','')) +
+    massModifier(unitClass+' game class') + massModifier((effectiveShield[0]||'')+' shield')) * massMultiplier;
+  const mountMass = mounted ? n(mount[4])+n(role[6]) : null;
   const archetypeMorale = { 'Martial Nobility':'Feudal', 'Religious Order':'Religious Order', 'Urban Militia':'Urban Militia',
     'Rural Militia':'Rural Militia', 'Warrior Levies':'Warrior Levies', 'Emergency Levies':'Emergency Levies' };
   const moraleInput = fields.moraleBaseline ?? baseline.morale;
@@ -171,8 +187,6 @@ function cr02Compute(fields) {
   const archetypeMoraleBonus = hasMoraleBaseline ? 0 : baseline.moraleBonus || n(cr02Lookup(121,archetypeMorale[fields.archetype])[1]);
   const morale = Math.max(1,baseMorale+archetypeMoraleBonus+n(role[8])+
     n(cr02Lookup(121,unitClass+' game class')[1])+n(cr02Lookup(121,drillingRow[1]+' Training')[1]));
-  const disciplineGuide = cr02Lookup(122,quality.replace(' Quality',''),0,fields.archetype==='Late Professionals'?0:7)[downgrade+1];
-  const discipline = (fields.discipline ?? baseline.discipline) || (disciplineGuide || 'Normal').toLowerCase();
   const attributes = [];
   if (baseline.freeUpkeep) attributes.push('free_upkeep_unit');
   if (baseline.mountedKnight && mounted) attributes.push('knight');
@@ -182,13 +196,18 @@ function cr02Compute(fields) {
   const formationColumn = unitClass==='Spearman'?2:/crossbow|arbalest/i.test(primary?.name||'')?3:/javelin|pilum/i.test(primary?.name||'')?4:downgrade===1?5:downgrade===2?6:1;
   const formationRow = mounted ? cr02Lookup(formationTable, /javelin/i.test(primary?.name||'')?'Javelin':unitClass==='Heavy'?'Western Charge Heavy Cavalry':'Other') :
     cr02Lookup(formationTable,quality.replace(' Quality',''));
-  const rawFormation = formationRow[mounted?1:formationColumn] || '';
+  const selectedFormation = formationRow[mounted?1:formationColumn] || '';
+  const rawFormation = selectedFormation.includes(',') ? selectedFormation :
+    (cr02Lookup(116,'Average')[formationColumn] || '');
   const drillingDelta = n(drillingRow[2]);
   const formation = rawFormation.includes(',') ? rawFormation.split(',').map(s=>+(n(s)+drillingDelta).toFixed(2)).join(', ') : '';
   const baseSpeed = mounted ? n(mount[2])+n(role[5]) : n(CR02_TABLES[115].find(r=>r[0]===armor[6])?.[2]);
   const speed = +(baseSpeed+n(effectiveShield[4]?.match(/mov_speed_mod\s+([+-][\d.]+)/)?.[1])).toFixed(2);
   return {primary,secondary,meleeQuality,arm,defense,baseline,baseMorale,attributes,shield:shieldDefense,heat,terrain:geographic[terrainCol],speed,
-    morale,discipline,training:drillingRow[1],formation,health:n(health[1]),autoResolve:Math.max(0,n(health[2])-(CR02_QUALITIES.indexOf(quality)>=4?1:0)),
+    morale,discipline,training:drillingRow[1],formation,health:n(health[1]),mountAsset,mountRole,mountMass,budget,
+    mountHealth:mounted?input('mountHealth',mountAsset?.health):null,
+    turns:input('turns',budget.turns),weaponCost:input('weaponCost',budget.weaponCost),armorCost:input('armorCost',budget.armorCost),customCost:input('customCost',budget.customCost),
+    autoResolve:Math.max(0,n(health[2])-(CR02_QUALITIES.indexOf(quality)>=4?1:0)),
     size:n(cr02Lookup(111,fields.archetype)[sizeColumn]),mass:+mass.toFixed(4),mount:fields.mount,
-    recruit:Math.round(n(fields.recruit)*(1+baseline.recruit/100)*(1+n(cost[1])/100)),upkeep:Math.round(n(fields.upkeep)*(1+n(cost[2])/100)),errors};
+    recruit:Math.round(input('recruit',budget.recruit)*(1+baseline.recruit/100)*(1+n(cost[1])/100)),upkeep:Math.round(input('upkeep',budget.upkeep)*(1+n(cost[2])/100)),errors};
 }
