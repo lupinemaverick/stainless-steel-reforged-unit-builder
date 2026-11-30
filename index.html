@@ -5770,7 +5770,7 @@ const entries = values => values.map(value=>[value,value]);
 const crSet = (name,values) => setOptions(crField(name),entries(values));
 crSet('category',['infantry','cavalry']);
 crSet('unitClass',CR02_CLASSES);
-crSet('archetype',CR02_TABLES[111].map(row=>row[0]));
+crSet('archetype',Object.keys(CR02_ARCHETYPE_TABLES));
 crSet('quality',CR02_QUALITIES);
 crSet('grade',CR02_GRADES);
 crSet('drilling',CR02_TABLES[35].map(row=>row[0]));
