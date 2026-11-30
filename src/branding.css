@@ -39,11 +39,16 @@ summary { color: var(--accent2); }
 }
 /* Retain the original grid, pane sizing, tabs, and responsive breakpoint. */
 
-.system-selector { display:flex; align-items:center; gap:12px; padding:10px 20px; border-bottom:1px solid var(--border); }
-.system-selector select { width:auto; min-width:12rem; max-width:100%; }
+.site-heading { display:flex; align-items:baseline; flex-wrap:wrap; gap:0 16px; flex:1 1 29rem; }
+.system-selector { display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; gap:4px 10px; margin-left:auto; }
+.system-selector select { width:auto; max-width:100%; }
 .system-status { color:var(--muted); }
 .system-output { white-space:pre-wrap; overflow-wrap:anywhere; }
-@media(max-width:520px) { .system-selector { align-items:flex-start; flex-direction:column; gap:6px; } }
+@media(max-width:800px) { .system-selector { margin-left:0; } }
+@media(max-width:520px) {
+  header { padding:10px 16px; gap:8px; }
+  header h1 { font-size:1.15rem; }
+}
 .cr-section-toggle { display:block; width:100%; padding:0; border:0; background:transparent; color:inherit; font:inherit; text-transform:inherit; letter-spacing:inherit; text-align:left; }
 .cr-section-toggle:hover { background:transparent; color:var(--text); }
 section:has(.cr-section-toggle) h2 { position:relative; }

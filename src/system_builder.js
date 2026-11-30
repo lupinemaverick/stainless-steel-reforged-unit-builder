@@ -3,10 +3,6 @@ const builderSystems = {'cr02':'Combat Reforged 0.2', 'cr01':'Combat Reforged 0.
 const legacyBuilder = document.getElementById('tab-builder');
 const legacyTabs = document.querySelector('.tabs');
 const legacyEditor = document.getElementById('tab-editor');
-const systemSelector = document.createElement('label');
-systemSelector.className = 'system-selector';
-systemSelector.innerHTML = '<strong>Unit-building system</strong><select id="builder_system"></select>';
-document.querySelector('header').after(systemSelector);
 const systemSelect = document.getElementById('builder_system');
 
 function setOptions(select, entries) {
