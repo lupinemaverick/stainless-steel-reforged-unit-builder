@@ -49,8 +49,7 @@ function cr02Archetype(name) {
     heat:modifier('Heat Value ','Heat'),
     recruit:cr02Number(value('Recruit cost')),
     freeUpkeep:/free_upkeep_unit/i.test(attributeText),
-    mountedKnight:/knight/i.test(attributeText),
-    commandChoice:/command or general_unit/i.test(attributeText)
+    mountedKnight:/knight/i.test(attributeText)
   };
 }
 
@@ -82,6 +81,8 @@ function cr02Correct(weapon) {
 function cr02Compute(fields) {
   const {category, unitClass, origin} = fields;
   const baseline = cr02Archetype(fields.archetype);
+  const retinue = fields.archetype==='Royal Retinue';
+  const commandAttribute = fields.isBodyguard ? 'general_unit' : fields.isCommand ? 'command' : '';
   const quality = fields.quality || baseline.quality, grade = fields.grade || baseline.grade;
   const drilling = fields.drilling || baseline.drilling;
   const mounted = category === 'cavalry';
@@ -89,7 +90,7 @@ function cr02Compute(fields) {
   const primaryChoice = options.weapons.find(item=>item.id===fields.primary);
   const hybrid = fields.isHybrid && primaryChoice?.kind==='ranged' && !/javelin|pilum/i.test(primaryChoice.name);
   const phalanx = fields.isPhalanx && !mounted && unitClass==='Spearman';
-  const guard = fields.isGuard && !baseline.commandChoice;
+  const guard = fields.isGuard && !retinue;
   const subtypeAttack = Number(Boolean(fields.isAggressive)) + (fields.isReckless?2:0) - Number(Boolean(guard));
   const subtypeDefense = (guard?2:0) - Number(Boolean(fields.isAggressive)) - (fields.isReckless?2:0);
   const downgrade = unitClass === 'Missile' ? 2 : unitClass === 'Skirmish' ? 1 : 0;
@@ -106,7 +107,7 @@ function cr02Compute(fields) {
   const baseDiscipline = (fields.discipline ?? baseline.discipline) || (disciplineGuide || 'Normal').toLowerCase();
   const discipline = fields.isImpetuous ? 'impetuous' : (guard || fields.isFanatic ? 'disciplined' : baseDiscipline);
   const derivedMount = mounted ? cr02MountChoice(fields.mount || '',mountRole,meleeQuality,discipline,
-    baseline.commandChoice?fields.retinueRole:null,unitClass) : null;
+    commandAttribute,unitClass) : null;
   const mountAsset = fields.mountId ? mountVariants.find(variant=>variant.id===fields.mountId&&variant.role===mountRole) : derivedMount;
   const role = cr02Lookup(options.mountRoles,mountRole);
   const geographic = cr02Lookup(31,origin || 'Western Europe');
@@ -117,6 +118,8 @@ function cr02Compute(fields) {
   const n = cr02Number;
   const input = (key,fallback) => fields[key]===undefined || fields[key]==='' ? fallback : n(fields[key]);
   const errors = [];
+  if (fields.isCommand && fields.isBodyguard) errors.push('Select only one of the Command and Bodyguard subtypes.');
+  else if (retinue && !commandAttribute) errors.push('Royal Retinue requires the Command or Bodyguard subtype.');
   const resolveWeapon = (id, projectile, effectName) => {
     const selected = options.weapons.find(item => item.id === id);
     if (!selected) return null;
@@ -198,8 +201,7 @@ function cr02Compute(fields) {
   const attributes = [];
   if (baseline.freeUpkeep) attributes.push('free_upkeep_unit');
   if (baseline.mountedKnight && mounted) attributes.push('knight');
-  if (baseline.commandChoice) attributes.push(fields.retinueRole === 'general_unit' ? 'general_unit' : 'command');
-  else if (fields.isCommand) attributes.push('command');
+  if (commandAttribute) attributes.push(commandAttribute);
   const health = cr02Lookup(112,(mounted?'Cavalry':'Infantry')+' ('+unitClass+') class');
   const formationTable = mounted?119:116;
   const formationColumn = unitClass==='Spearman'?2:/crossbow|arbalest/i.test(primary?.name||'')?3:/javelin|pilum/i.test(primary?.name||'')?4:downgrade===1?5:downgrade===2?6:1;
@@ -213,7 +215,7 @@ function cr02Compute(fields) {
   const baseSpeed = mounted ? n(mount[2])+n(role[5]) : n(CR02_TABLES[115].find(r=>r[0]===armor[6])?.[2]);
   const speed = +(baseSpeed+n(effectiveShield[4]?.match(/mov_speed_mod\s+([+-][\d.]+)/)?.[1])).toFixed(2);
   return {primary,secondary,meleeQuality,arm,defense,baseline,baseMorale,attributes,shield:shieldDefense,heat,terrain:geographic[terrainCol],speed,
-    morale,discipline,training,formation,formationTypes:phalanx?'square, phalanx':'square',health:n(health[1]),mountAsset,mountRole,mountMass,budget,
+    morale,discipline,training,formation,formationTypes:phalanx?'square, phalanx':'square',health:n(health[1]),mountAsset,mountRole,mountMass,budget,commandAttribute,
     mountHealth:mounted?input('mountHealth',mountAsset?.health):null,
     turns:input('turns',budget.turns),weaponCost:input('weaponCost',budget.weaponCost),armorCost:input('armorCost',budget.armorCost),customCost:input('customCost',budget.customCost),
     autoResolve:Math.max(0,n(health[2])-(CR02_QUALITIES.indexOf(quality)>=4?1:0)),

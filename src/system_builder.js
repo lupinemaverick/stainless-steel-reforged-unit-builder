@@ -54,7 +54,7 @@ const poolFields = [
 ];
 const cr02Subtypes = [['isGuard','Guard'],['isHybrid','Hybrid'],['isAggressive','Aggressive'],
   ['isReckless','Reckless'],['isImpetuous','Impetuous'],['isFanatic','Fanatic'],['isPhalanx','Phalanx'],
-  ['isRaider','Raider'],['isCommand','Command'],['isMounted','Mounted'],['isMercenary','Mercenary']];
+  ['isRaider','Raider'],['isCommand','Command'],['isBodyguard','Bodyguard'],['isMounted','Mounted'],['isMercenary','Mercenary']];
 const cr02Panel = createSystemPanel('cr02',
   crSection('Identity',identityFields.map(([key,label])=>textField(key,label)).join('')+
     '<div class="full checks">'+[0,1,2].map(era=>'<label><input name="era'+era+'" type="checkbox"> Era '+era+'</label>').join('')+'</div>')+
@@ -63,11 +63,15 @@ const cr02Panel = createSystemPanel('cr02',
     selectField('category','EDU category')+selectField('unitClass','EDU class (role)')+
     '<div class="full">Unit Subtypes<div class="checks">'+cr02Subtypes.map(([key,label])=>
       '<label><input name="'+key+'" type="checkbox"> '+label+'</label>').join('')+'</div>'+
+      '<span class="hint" data-retinue-requirement hidden>Royal Retinue requires either Command or Bodyguard.</span>'+
       '<span class="hint">Raider and campaign Mounted are recorded in JSON as design notes.</span></div>'+
-    selectField('origin','Geographic origin')+selectField('retinueRole','Royal Retinue role')+selectField('drilling','Extent of Drilling')+
+    selectField('origin','Geographic origin')+selectField('drilling','Extent of Drilling')+
     selectField('discipline','Baseline discipline')+textField('moraleBaseline','Baseline morale','type="number" min="0" placeholder="Use Unit Quality"')+
     '<div class="full"><p class="hint" data-archetype-bonuses></p><button type="button" class="secondary" data-action="archetype-defaults">Reset archetype defaults</button></div>')+
   crSection('Mercenary Recruitment Pools',
+    '<fieldset class="full cr-mercenary-type"><legend>Mercenary type</legend><div class="checks">'+
+      '<label><input name="mercenaryType" type="radio" value="common" checked> Common</label>'+
+      '<label><input name="mercenaryType" type="radio" value="renowned"> Renowned</label></div></fieldset>'+
     '<p class="full hint">Optional campaign data. Enter the settings for the existing pools where this unit will appear.</p>'+
     textField('poolIds','Pool IDs (comma-separated)')+
     poolFields.map(([key,label,step])=>textField('pool_'+key,label,'type="number" min="0" step="'+step+'"')).join(''),'mercenary')+
@@ -116,7 +120,6 @@ crSet('artUniformity',['','low','medium','high']);
 crSet('artLivery',['','none','possible','likely']);
 crSet('artVariation',['','low','medium','high']);
 setOptions(crField('discipline'),[['','Use discipline guide'],...entries(['disciplined','normal','low','impetuous'])]);
-setOptions(crField('retinueRole'),[['command','Command'],['general_unit','General’s bodyguard']]);
 crField('archetype').value='Career Soldiers';
 applyCr02Archetype();
 
@@ -124,11 +127,11 @@ function applyCr02Archetype() {
   const baseline = cr02Archetype(crField('archetype').value);
   for (const name of ['quality','grade','drilling','discipline']) crField(name).value=baseline[name];
   crField('moraleBaseline').value=baseline.morale;
-  crField('retinueRole').value='command';
 }
 
 function systemValues(panel) {
-  return Object.fromEntries([...panel.querySelectorAll('input[name],select[name],textarea[name]')].map(node=>[node.name,node.type==='checkbox'?node.checked:node.value.trim()]));
+  const inputs = panel.querySelectorAll('input[name]:not([type=radio]),input[type=radio][name]:checked,select[name],textarea[name]');
+  return Object.fromEntries([...inputs].map(node=>[node.name,node.type==='checkbox'?node.checked:node.value.trim()]));
 }
 function cr02UpdateOptions() {
   const {category,unitClass} = systemValues(cr02Panel);
@@ -156,10 +159,10 @@ function cr02UpdateOptions() {
   setOptions(crField('mountId'),[['','Automatic'],...entries(choices.map(variant=>variant.id))]);
   cr02Panel.querySelector('[data-section="mount"]').hidden=!mounted;
   cr02Panel.querySelector('[data-section="mercenary"]').hidden=!crField('isMercenary').checked;
-  const retinue = cr02Archetype(crField('archetype').value).commandChoice;
-  crField('retinueRole').closest('label').hidden=!retinue;
+  const retinue = crField('archetype').value==='Royal Retinue';
+  cr02Panel.querySelector('[data-retinue-requirement]').hidden=!retinue;
   const primary = opts.weapons.find(w=>w.id===crField('primary').value);
-  for (const [key,eligible] of [['isGuard',!retinue],['isCommand',!retinue],['isMounted',!mounted],
+  for (const [key,eligible] of [['isGuard',!retinue],['isMounted',!mounted],
     ['isHybrid',primary?.kind==='ranged' && !/javelin|pilum/i.test(primary.name)],
     ['isPhalanx',!mounted && unitClass==='Spearman']]) {
     const input=crField(key);
@@ -208,7 +211,7 @@ function cr02Edu(fields,stats) {
   const add = (key,value) => {if (value!==null && value!==undefined && value!=='') lines.push(eduLine(key,value));};
   add('type',fields.type); add('dictionary',fields.dictionary); add('category',fields.category);
   add('class',fields.unitClass==='Spearman'?'spearmen':fields.unitClass.toLowerCase());
-  unit.voice_type=fields.voice || (fields.retinueRole==='general_unit'?'General':fields.unitClass==='Heavy'?'Heavy':'Light');
+  unit.voice_type=fields.voice || (stats.commandAttribute==='general_unit'?'General':fields.unitClass==='Heavy'?'Heavy':'Light');
   add('voice_type',unit.voice_type); add('accent',fields.accent);
   for (const key of ['type','dictionary','category','accent','ownership']) unit[key]=fields[key];
   unit.class=fields.unitClass==='Spearman'?'spearmen':fields.unitClass.toLowerCase();
@@ -220,7 +223,10 @@ function cr02Edu(fields,stats) {
   add('mount',unit.mount);
   add('mount_effect',unit.mount_effect);
   const attrs = [...tags(fields.attributes),...stats.attributes];
-  if (fields.isMercenary) attrs.push('mercenary_unit');
+  if (fields.isMercenary) {
+    attrs.push('mercenary_unit');
+    unit.mercenary_type=fields.mercenaryType;
+  }
   if (fields.category==='infantry' && fields.unitClass==='Missile') attrs.push('start_not_skirmishing');
   if (fields.category==='infantry' && fields.unitClass==='Spearman') attrs.push('frighten_mounted');
   unit.attributes=[...new Set(attrs)].join(', ');
@@ -469,6 +475,10 @@ document.getElementById('ss64_file').addEventListener('change',async event=>{
 });
 for (const [key,panel] of Object.entries(systemPanels)) {
   panel.addEventListener('input',event=>{
+    const {name,checked} = event.target;
+    if (key==='cr02' && checked && (name==='isCommand' || name==='isBodyguard')) {
+      crField(name==='isCommand'?'isBodyguard':'isCommand').checked=false;
+    }
     if (event.target.matches('input[name],textarea[name]')) (key==='cr02'?renderCr02:renderSs64)();
   });
   if (key==='cr02') panel.addEventListener('change',event=>{

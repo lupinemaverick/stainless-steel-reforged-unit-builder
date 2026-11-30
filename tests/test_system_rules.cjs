@@ -79,17 +79,25 @@ assert.deepEqual(
   ['disciplined','Outstanding Quality','Artisan Grade','Extensive Drilling',2,'17']
 );
 const royal = compute('Light','Knife',{category:'infantry',archetype:'Royal Retinue',quality:'',grade:'',drilling:''});
+assert.ok(royal.errors.includes('Royal Retinue requires the Command or Bodyguard subtype.'));
+assert.ok(!royal.attributes.includes('command') && !royal.attributes.includes('general_unit'));
 assert.equal(royal.meleeQuality,'Outstanding Quality');
 assert.equal(royal.discipline,'disciplined');
 assert.equal(royal.training,'highly_trained');
 assert.equal(royal.baseMorale,17);
-assert.ok(royal.attributes.includes('command') && royal.attributes.includes('free_upkeep_unit'));
+assert.ok(royal.attributes.includes('free_upkeep_unit'));
 assert.ok(!royal.attributes.includes('knight'));
 const sameGear = compute('Light','Knife',{category:'infantry',quality:royalBaseline.quality,grade:royalBaseline.grade,drilling:royalBaseline.drilling});
 assert.equal(royal.defense-sameGear.defense,1); // +2 Retinue vs the Career Soldier's +1.
-const mountedRoyal = compute('Heavy','Spear',{archetype:'Royal Retinue',retinueRole:'general_unit'});
+const royalCommand = compute('Light','Knife',{category:'infantry',archetype:'Royal Retinue',isCommand:true});
+assert.deepEqual(Array.from(royalCommand.errors),[]);
+assert.ok(royalCommand.attributes.includes('command') && !royalCommand.attributes.includes('general_unit'));
+const mountedRoyal = compute('Heavy','Spear',{archetype:'Royal Retinue',isBodyguard:true});
+assert.deepEqual(Array.from(mountedRoyal.errors),[]);
 assert.ok(mountedRoyal.attributes.includes('knight') && mountedRoyal.attributes.includes('general_unit'));
 assert.ok(!mountedRoyal.attributes.includes('command'));
+const both = compute('Light','Knife',{category:'infantry',archetype:'Royal Retinue',isCommand:true,isBodyguard:true});
+assert.ok(both.errors.includes('Select only one of the Command and Bodyguard subtypes.'));
 assert.equal(context.cr02Archetype('Religious Order').quality,'Outstanding Quality');
 const late = compute('Light','Knife',{category:'infantry',archetype:'Late Professionals',quality:'',grade:'',drilling:''});
 assert.equal(late.baseMorale,12);
