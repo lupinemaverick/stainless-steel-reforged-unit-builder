@@ -46,17 +46,23 @@ function cr02Archetype(name) {
     attack:modifier('Archetype ','Attack'),
     defense:modifier('Archetype ','Defense Skill'),
     moraleBonus:modifier('Archetype ','Morale'),
-    heat:modifier('Heat Value ','Heat'),
+    heat:modifier('Archetype ','Heat'),
     recruit:cr02Number(value('Recruit cost')),
     freeUpkeep:/free_upkeep_unit/i.test(attributeText),
     mountedKnight:/knight/i.test(attributeText)
   };
 }
 
-function cr02Options(category, unitClass) {
+function cr02Options(category, unitClass, isPhalanx = false) {
   const [melee,twoHanded,ranged,effects,modifiers,armor,armorMods,shields,shieldMods,rangedMods,charge,chargeMods,mounts,mountRoles] = CR02_COLUMNS[category][unitClass];
   const weapons = [[ranged,'ranged'],[melee,'melee'],[twoHanded,'two-handed'],[charge,'charge']].flatMap(([table,kind]) =>
-    (CR02_TABLES[table] || []).map((row, index) => ({id:table+'-'+index, name:row[0], kind, row})));
+    (CR02_TABLES[table] || []).map((row, index) => ({id:table+'-'+index, name:row[0], kind, row})))
+    .filter(w=>!w.name.endsWith(' (phalanx)'));
+  if (category==='infantry' && isPhalanx) {
+    CR02_TABLES[45].forEach((row,index)=>{
+      if (row[0].endsWith(' (phalanx)')) weapons.push({id:'45-'+index,name:row[0],kind:'two-handed',row});
+    });
+  }
   return {weapons,effects,modifiers,armor,armorMods,shields,shieldMods,rangedMods,chargeMods,mounts,mountRoles};
 }
 
@@ -86,10 +92,10 @@ function cr02Compute(fields) {
   const quality = fields.quality || baseline.quality, grade = fields.grade || baseline.grade;
   const drilling = fields.drilling || baseline.drilling;
   const mounted = category === 'cavalry';
-  const options = cr02Options(category, unitClass);
+  const phalanx = fields.isPhalanx && category==='infantry';
+  const options = cr02Options(category, unitClass, phalanx);
   const primaryChoice = options.weapons.find(item=>item.id===fields.primary);
   const hybrid = fields.isHybrid && primaryChoice?.kind==='ranged' && !/javelin|pilum/i.test(primaryChoice.name);
-  const phalanx = fields.isPhalanx && !mounted && unitClass==='Spearman';
   const guard = fields.isGuard && !retinue;
   const subtypeAttack = Number(Boolean(fields.isAggressive)) + (fields.isReckless?2:0) - Number(Boolean(guard));
   const subtypeDefense = (guard?2:0) - Number(Boolean(fields.isAggressive)) - (fields.isReckless?2:0);
@@ -105,7 +111,7 @@ function cr02Compute(fields) {
   const mountRole = mountVariants.some(variant=>variant.role===preferredRole) ? preferredRole : mountVariants[0]?.role;
   const disciplineGuide = cr02Lookup(122,quality.replace(' Quality',''),0,fields.archetype==='Late Professionals'?0:7)[downgrade+1];
   const baseDiscipline = (fields.discipline ?? baseline.discipline) || (disciplineGuide || 'Normal').toLowerCase();
-  const discipline = fields.isImpetuous ? 'impetuous' : (guard || fields.isFanatic ? 'disciplined' : baseDiscipline);
+  const discipline = fields.isImpetuous ? 'impetuous' : (guard ? 'disciplined' : baseDiscipline);
   const derivedMount = mounted ? cr02MountChoice(fields.mount || '',mountRole,meleeQuality,discipline,
     commandAttribute,unitClass) : null;
   const mountAsset = fields.mountId ? mountVariants.find(variant=>variant.id===fields.mountId&&variant.role===mountRole) : derivedMount;
@@ -118,6 +124,11 @@ function cr02Compute(fields) {
   const n = cr02Number;
   const input = (key,fallback) => fields[key]===undefined || fields[key]==='' ? fallback : n(fields[key]);
   const errors = [];
+  if (fields.isPhalanx && !phalanx) errors.push('Phalanx is available to infantry only.');
+  if (fields.isEngineer) errors.push('Engineer requires a siege unit.');
+  if ([fields.primary,fields.secondary].some(id=>id && !options.weapons.some(w=>w.id===id))) {
+    errors.push('Select weapons available to the current unit class and subtypes.');
+  }
   if (fields.isCommand && fields.isBodyguard) errors.push('Select only one of the Command and Bodyguard subtypes.');
   else if (retinue && !commandAttribute) errors.push('Royal Retinue requires the Command or Bodyguard subtype.');
   const resolveWeapon = (id, projectile, effectName) => {
@@ -197,9 +208,10 @@ function cr02Compute(fields) {
   const archetypeMoraleBonus = hasMoraleBaseline ? 0 : baseline.moraleBonus || n(cr02Lookup(121,archetypeMorale[fields.archetype])[1]);
   const morale = Math.max(1,baseMorale+archetypeMoraleBonus+n(role[8])+
     n(cr02Lookup(121,unitClass+' game class')[1])+n(cr02Lookup(121,training+' Training')[1])+
-    (guard && baseDiscipline==='disciplined'?1:0)+(fields.isReckless?1:0)+(fields.isFanatic?1:0));
+    (guard && baseDiscipline==='disciplined'?1:0)+(fields.isReckless?1:0)+
+    (fields.isFanatic && discipline==='disciplined'?n(cr02Lookup(121,'Fanatic subtype')[1]):0));
   const attributes = [];
-  if (baseline.freeUpkeep) attributes.push('free_upkeep_unit');
+  if (baseline.freeUpkeep || fields.isGarrison) attributes.push('free_upkeep_unit');
   if (baseline.mountedKnight && mounted) attributes.push('knight');
   if (commandAttribute) attributes.push(commandAttribute);
   const health = cr02Lookup(112,(mounted?'Cavalry':'Infantry')+' ('+unitClass+') class');

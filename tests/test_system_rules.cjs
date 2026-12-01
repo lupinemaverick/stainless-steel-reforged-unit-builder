@@ -76,12 +76,12 @@ console.log('Combat Reforged 0.2 rules passed');
 const royalBaseline = context.cr02Archetype('Royal Retinue');
 assert.deepEqual(
   [royalBaseline.discipline,royalBaseline.quality,royalBaseline.grade,royalBaseline.drilling,royalBaseline.defense,royalBaseline.morale],
-  ['disciplined','Outstanding Quality','Artisan Grade','Extensive Drilling',2,'17']
+  ['disciplined','Exceptional Quality','Masterwork Grade','Extensive Drilling',2,'17']
 );
 const royal = compute('Light','Knife',{category:'infantry',archetype:'Royal Retinue',quality:'',grade:'',drilling:''});
 assert.ok(royal.errors.includes('Royal Retinue requires the Command or Bodyguard subtype.'));
 assert.ok(!royal.attributes.includes('command') && !royal.attributes.includes('general_unit'));
-assert.equal(royal.meleeQuality,'Outstanding Quality');
+assert.equal(royal.meleeQuality,'Exceptional Quality');
 assert.equal(royal.discipline,'disciplined');
 assert.equal(royal.training,'highly_trained');
 assert.equal(royal.baseMorale,17);
@@ -101,9 +101,13 @@ assert.ok(both.errors.includes('Select only one of the Command and Bodyguard sub
 assert.equal(context.cr02Archetype('Religious Order').quality,'Outstanding Quality');
 const late = compute('Light','Knife',{category:'infantry',archetype:'Late Professionals',quality:'',grade:'',drilling:''});
 assert.equal(late.baseMorale,12);
+assert.equal(late.baseline.grade,'High Grade');
+assert.equal(late.baseline.heat,-1);
+assert.equal(context.cr02Archetype('Career Soldiers').heat,-1);
 const levy = compute('Light','Knife',{category:'infantry',archetype:'Emergency Levies',quality:'',grade:'',drilling:''});
 assert.equal(levy.recruit,500);
 assert.equal(levy.training,'untrained');
+assert.equal(levy.meleeQuality,'Inferior Quality');
 console.log('Combat Reforged 0.2 archetype defaults passed');
 
 const knight = compute('Heavy','Couched lance',{
@@ -115,7 +119,27 @@ assert.equal(knight.formation,'1.5, 4.4, 2.5, 6');
 assert.equal(knight.speed,1.05);
 assert.equal(knight.mass,1);
 assert.equal(knight.mountMass,5.5);
-assert.equal(knight.recruit,1221);
-assert.equal(knight.upkeep,630);
+assert.equal(knight.recruit,1277);
+assert.equal(knight.upkeep,660);
 const invalidMount = compute('Heavy','Couched lance',{mount:'heavy horse',mountRole:'Lancer',mountId:'fake horse'});
 assert.equal(invalidMount.mountAsset,undefined);
+
+const variants = weapons => weapons.filter(w=>w.name.endsWith(' (phalanx)'));
+for (const unitClass of ['Light','Heavy','Spearman','Skirmish','Missile']) {
+  assert.equal(variants(cr02Options('infantry',unitClass).weapons).length,0);
+  assert.equal(variants(cr02Options('cavalry',unitClass,true).weapons).length,0);
+  const eligible = variants(cr02Options('infantry',unitClass,true).weapons);
+  assert.equal(eligible.length,4);
+  for (const variant of eligible) {
+    const foot = {...fields,category:'infantry',unitClass,primary:variant.id};
+    const result = cr02Compute({...foot,isPhalanx:true});
+    assert.equal(result.primary.name,variant.name);
+    assert.equal(result.formationTypes,'square, phalanx');
+    assert.equal(result.training,'highly_trained');
+    assert.ok(cr02Compute(foot).errors.length);
+    assert.ok(cr02Compute({...foot,category:'cavalry',isPhalanx:true}).errors.length);
+  }
+}
+const fanatic = compute('Light','Knife',{category:'infantry',discipline:'normal',isFanatic:true});
+assert.equal(fanatic.discipline,'normal');
+assert.ok(compute('Light','Knife',{category:'infantry',isGarrison:true}).attributes.includes('free_upkeep_unit'));

@@ -52,9 +52,10 @@ const poolFields = [
   ['replenish_min','Minimum replenishment',0.01],['replenish_max','Maximum replenishment',0.01],
   ['maximum','Maximum availability',1],['initial','Initial availability',1]
 ];
-const cr02Subtypes = [['isGuard','Guard'],['isHybrid','Hybrid'],['isAggressive','Aggressive'],
-  ['isReckless','Reckless'],['isImpetuous','Impetuous'],['isFanatic','Fanatic'],['isPhalanx','Phalanx'],
-  ['isRaider','Raider'],['isCommand','Command'],['isBodyguard','Bodyguard'],['isMounted','Mounted'],['isMercenary','Mercenary']];
+const cr02Subtypes = [['isAggressive','Aggressive'],['isBodyguard','Bodyguard'],['isCommand','Command'],
+  ['isEngineer','Engineer'],['isFanatic','Fanatic'],['isGarrison','Garrison'],['isGuard','Guard'],
+  ['isHybrid','Hybrid'],['isImpetuous','Impetuous'],['isMercenary','Mercenary'],['isMounted','Mounted'],
+  ['isPhalanx','Phalanx'],['isReckless','Reckless']];
 const cr02Panel = createSystemPanel('cr02',
   crSection('Identity',identityFields.map(([key,label])=>textField(key,label)).join('')+
     '<div class="full checks">'+[0,1,2].map(era=>'<label><input name="era'+era+'" type="checkbox"> Era '+era+'</label>').join('')+'</div>')+
@@ -64,7 +65,7 @@ const cr02Panel = createSystemPanel('cr02',
     '<div class="full">Unit Subtypes<div class="checks">'+cr02Subtypes.map(([key,label])=>
       '<label><input name="'+key+'" type="checkbox"> '+label+'</label>').join('')+'</div>'+
       '<span class="hint" data-retinue-requirement hidden>Royal Retinue requires either Command or Bodyguard.</span>'+
-      '<span class="hint">Raider and campaign Mounted are recorded in JSON as design notes.</span></div>'+
+      '<span class="hint">Phalanx unlocks polearm variants for infantry. Engineer requires siege units. Campaign Mounted is recorded in JSON.</span></div>'+
     selectField('origin','Geographic origin')+selectField('drilling','Extent of Drilling')+
     selectField('discipline','Baseline discipline')+textField('moraleBaseline','Baseline morale','type="number" min="0" placeholder="Use Unit Quality"')+
     '<div class="full"><p class="hint" data-archetype-bonuses></p><button type="button" class="secondary" data-action="archetype-defaults">Reset archetype defaults</button></div>')+
@@ -134,8 +135,8 @@ function systemValues(panel) {
   return Object.fromEntries([...inputs].map(node=>[node.name,node.type==='checkbox'?node.checked:node.value.trim()]));
 }
 function cr02UpdateOptions() {
-  const {category,unitClass} = systemValues(cr02Panel);
-  const opts = cr02Options(category,unitClass);
+  const {category,unitClass,isPhalanx} = systemValues(cr02Panel);
+  const opts = cr02Options(category,unitClass,isPhalanx);
   for (const slot of ['primary','secondary']) {
     const categorySelect = crField(slot+'Category');
     setOptions(categorySelect,[['','All available'],...weaponKinds.filter(([kind])=>opts.weapons.some(w=>w.kind===kind))]);
@@ -162,9 +163,9 @@ function cr02UpdateOptions() {
   const retinue = crField('archetype').value==='Royal Retinue';
   cr02Panel.querySelector('[data-retinue-requirement]').hidden=!retinue;
   const primary = opts.weapons.find(w=>w.id===crField('primary').value);
-  for (const [key,eligible] of [['isGuard',!retinue],['isMounted',!mounted],
+  for (const [key,eligible] of [['isGuard',!retinue],['isMounted',!mounted],['isEngineer',false],
     ['isHybrid',primary?.kind==='ranged' && !/javelin|pilum/i.test(primary.name)],
-    ['isPhalanx',!mounted && unitClass==='Spearman']]) {
+    ['isPhalanx',category==='infantry']]) {
     const input=crField(key);
     input.disabled=!eligible;
     if (!eligible) input.checked=false;
@@ -203,6 +204,9 @@ function cr02Edu(fields,stats) {
   const formationDefaults = (stats.formation || '').split(/,\s*/);
   const formation = formationFields.map(([key],i)=>fields[key] || formationDefaults[i] || '').join(', ');
   if (formation.split(',').some(value=>!Number.isFinite(Number(value)) || Number(value)<=0)) errors.push('Formation spacing must contain four positive values.');
+  const formationTypes = tags(fields.formationTypes || stats.formationTypes);
+  if (fields.isPhalanx && fields.category==='infantry' && !formationTypes.includes('phalanx')) formationTypes.push('phalanx');
+  if (fields.category!=='infantry' && formationTypes.includes('phalanx')) errors.push('Phalanx formation is available to infantry only.');
   if (errors.length) return {errors,text:'',unit:null};
   const lines = [];
   const unit = {display_name:fields.displayName,soldier_model:fields.soldierModel,soldier_count:stats.size,
@@ -232,11 +236,11 @@ function cr02Edu(fields,stats) {
   unit.attributes=[...new Set(attrs)].join(', ');
   add('attributes',unit.attributes);
   add('move_speed_mod',stats.speed);
-  add('formation',[formation,fields.formationRanks || (unit.mount?2:4),fields.formationTypes || stats.formationTypes].join(', '));
+  add('formation',[formation,fields.formationRanks || (unit.mount?2:4),formationTypes.join(', ')].join(', '));
   const spacingKeys = ['formation_close_s2s','formation_close_f2b','formation_loose_s2s','formation_loose_f2b'];
   formation.split(/,\s*/).forEach((value,i)=>{unit[spacingKeys[i]]=value;});
   unit.formation_ranks=fields.formationRanks || (unit.mount?2:4);
-  unit.formation_types=fields.formationTypes || stats.formationTypes;
+  unit.formation_types=formationTypes.join(', ');
   add('stat_health',unit.mount?[stats.health,stats.mountHealth].join(', '):stats.health);
   for (const [slot,w] of [['pri',primary],['sec',secondary]]) {
     if (!w) continue;
