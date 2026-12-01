@@ -87,7 +87,8 @@ const cr02Panel = createSystemPanel('cr02',
   crSection('Formation',formationFields.map(([key,label])=>textField(key,label,'type="number" min="0.01" step="0.01"')).join('')+
     textField('formationRanks','Ranks','type="number" min="1"')+textField('formationTypes','Formation types'))+
   crSection('Attributes &amp; Costs',textField('attributes','Extra attributes (comma-separated)')+
-    baseCosts.map(([key,label])=>textField(key,label,'type="number" min="0" step="1"')).join(''))+
+    baseCosts.map(([key,label])=>textField(key,label,'type="number" min="0" step="1"')).join('')+
+    '<p class="full hint" data-bodyguard-upkeep hidden>Bodyguard sets exported upkeep to 0.</p>')+
   crSection('Combat &amp; Terrain Reference','<dl class="full cr-reference"></dl>')+
   crSection('Art Direction Commentary · optional',
     '<label class="full checks"><input name="artEnabled" type="checkbox"> Append art direction commentary to the EDU block</label>'+
@@ -362,6 +363,8 @@ function renderCr02() {
   crField('mountHealth').placeholder=s.mountAsset?.health??'';
   crField('mountEffects').placeholder='elephant -4, camel -4';
   for (const [key] of baseCosts) crField(key).placeholder=s.budget[key];
+  crField('upkeep').disabled=fields.isBodyguard;
+  cr02Panel.querySelector('[data-bodyguard-upkeep]').hidden=!fields.isBodyguard;
   crField('pool_cost').placeholder=s.recruit;
   cr02Panel.querySelector('.cr-art-fields').disabled=!fields.artEnabled;
   const terrain = s.terrain?.split(/,\s*/) || [];

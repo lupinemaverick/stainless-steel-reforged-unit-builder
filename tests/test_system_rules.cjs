@@ -93,6 +93,8 @@ const royalCommand = compute('Light','Knife',{category:'infantry',archetype:'Roy
 assert.deepEqual(Array.from(royalCommand.errors),[]);
 assert.ok(royalCommand.attributes.includes('command') && !royalCommand.attributes.includes('general_unit'));
 const mountedRoyal = compute('Heavy','Spear',{archetype:'Royal Retinue',isBodyguard:true});
+assert.equal(mountedRoyal.upkeep,0);
+assert.equal(compute('Heavy','Spear',{isBodyguard:true,isMercenary:true,grade:'Masterwork Grade',upkeep:'1234'}).upkeep,0);
 assert.deepEqual(Array.from(mountedRoyal.errors),[]);
 assert.ok(mountedRoyal.attributes.includes('knight') && mountedRoyal.attributes.includes('general_unit'));
 assert.ok(!mountedRoyal.attributes.includes('command'));

@@ -233,5 +233,5 @@ function cr02Compute(fields) {
     autoResolve:Math.max(0,n(health[2])-(CR02_QUALITIES.indexOf(quality)>=4?1:0)),
     size:n(cr02Lookup(111,fields.archetype)[sizeColumn]),mass:+mass.toFixed(4),mount:fields.mount,
     recruit:Math.round(input('recruit',budget.recruit)*(1+baseline.recruit/100)*(1+n(cost[1])/100)*(hybrid?1.33:1)*(fields.isMercenary?1.15:1)),
-    upkeep:Math.round(input('upkeep',budget.upkeep)*(1+n(cost[2])/100)*(fields.isMercenary?1.33:1)),errors};
+    upkeep:fields.isBodyguard ? 0 : Math.round(input('upkeep',budget.upkeep)*(1+n(cost[2])/100)*(fields.isMercenary?1.33:1)),errors};
 }
