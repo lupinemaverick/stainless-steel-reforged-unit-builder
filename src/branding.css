@@ -40,11 +40,13 @@ summary { color: var(--accent2); }
 /* Retain the original grid, pane sizing, tabs, and responsive breakpoint. */
 
 .site-heading { display:flex; align-items:baseline; flex-wrap:wrap; gap:0 16px; flex:1 1 29rem; }
+.tabs { align-items:center; flex-wrap:wrap; }
 .system-selector { display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; gap:4px 10px; margin-left:auto; }
 .system-selector select { width:auto; max-width:100%; }
+#tab-cr02-editor .editor-form { margin:14px 0; }
 .system-status { color:var(--muted); }
 .system-output { white-space:pre-wrap; overflow-wrap:anywhere; }
-@media(max-width:800px) { .system-selector { margin-left:0; } }
+@media(max-width:620px) { .tabs .system-selector { margin:4px 0 8px; flex-basis:100%; } }
 @media(max-width:520px) {
   header { padding:10px 16px; gap:8px; }
   header h1 { font-size:1.15rem; }
@@ -59,3 +61,13 @@ section:has(.cr-section-toggle) h2::after { position:absolute; right:14px; top:1
 .cr-reference dd { margin:0; }
 .cr-art-fields, .cr-mercenary-type { padding:0; margin:0; border:0; min-width:0; }
 .cr-art-fields:disabled { opacity:0.55; }
+[data-cr02-unit-attributes] fieldset {
+  min-width:0;
+  margin:10px 0 0;
+  padding:8px 10px 10px;
+  border:1px solid var(--border);
+  border-radius:5px;
+}
+[data-cr02-unit-attributes] legend { padding:0 5px; }
+[data-armor-upgrades] summary, .system-panel details summary { cursor:pointer; }
+.system-panel details > .grid { margin-top:10px; }

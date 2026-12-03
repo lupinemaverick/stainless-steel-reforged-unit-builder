@@ -1,7 +1,6 @@
 /* System-specific editors keep drafts isolated from the original 0.1 builder. */
 const builderSystems = {'cr02':'Combat Reforged 0.2', 'cr01':'Combat Reforged 0.1', 'ss64':'Stainless Steel 6.4'};
 const legacyBuilder = document.getElementById('tab-builder');
-const legacyTabs = document.querySelector('.tabs');
 const legacyEditor = document.getElementById('tab-editor');
 const systemSelect = document.getElementById('builder_system');
 
@@ -35,11 +34,52 @@ const identityFields = [
 ];
 const baseCosts = [['turns','Cost turns'],['recruit','Base recruitment cost'],['upkeep','Base upkeep'],
   ['customCost','Custom battle cost'],['weaponCost','Weapon upgrade cost'],['armorCost','Armour upgrade cost']];
-const weaponKinds = [['ranged','Ranged'],['melee','Melee'],['two-handed','Two-handed'],['charge','Charge']];
+// Command, Bodyguard and Mercenary have their own subtype controls. Terrain effects
+// are not EDU unit attributes, even though CR0.1 shows them beside its checkboxes.
+const cr02UnitAttributeGroups = Object.entries(UNIT_ATTRIBUTE_GROUPS).map(([group,keys])=>
+  [group,keys.filter(key=>key!=='general_unit' && Object.hasOwn(UNIT_ATTRIBUTE_DEFINITIONS,key))]).filter(([,keys])=>keys.length);
+const cr02UnitAttributesMarkup = '<input name="attributes" type="hidden">'+
+  '<div class="full" data-cr02-unit-attributes><strong>Unit attributes</strong>'+
+  '<p class="hint">Select any that apply. Attributes supplied by a class, archetype or subtype are shown automatically.</p>'+
+  cr02UnitAttributeGroups.map(([group,keys])=>'<fieldset><legend>'+group+'</legend><div class="checks">'+keys.map(token=>
+    '<label title="'+UNIT_ATTRIBUTE_DEFINITIONS[token]+'"><input type="checkbox" data-cr02-unit-attribute="'+token+'"> '+token+'</label>'
+  ).join('')+'</div></fieldset>').join('')+'</div>';
+// Use the CR0.1 browsing families without importing its presets or stat rules.
+function cr02WeaponFamily({kind,name}) {
+  const preset = name.replace(/ \(phalanx\)$/i,'');
+  if (kind==='ranged') {
+    if (/javelin|pilum/i.test(preset)) return 'thrown';
+    if (/crossbow|arbalest/i.test(preset)) return 'crossbow';
+    if (/bow/i.test(preset)) return 'bow';
+    return 'firearm';
+  }
+  if (kind==='charge') return /\blance\b/i.test(preset)?'lance':'spear';
+  if (kind==='two-handed') {
+    if (/estoc/i.test(preset)) return 'estoc';
+    if (/claymore/i.test(preset)) return 'greatsword';
+    if (/swordstaff|voulge/i.test(preset)) return 'glaive';
+    if (/sword/i.test(preset)) return 'longsword';
+    if (/pike/i.test(preset)) return 'pike';
+    if (/spear/i.test(preset)) return 'fighting_spear';
+    if (/pollaxe|pollhammer/i.test(preset)) return 'poleaxe';
+    if (/axe/i.test(preset)) return 'longaxe';
+    if (/halberd/i.test(preset)) return 'halberd';
+    if (/bill/i.test(preset)) return 'bill';
+    if (/club/i.test(preset)) return 'mace';
+    return 'unclassified';
+  }
+  if (/knife/i.test(preset)) return 'knife';
+  if (/rapier|c&t|cut & thrust/i.test(preset)) return 'sword_thrust';
+  if (/sword|falchion/i.test(preset)) return 'sword_cut';
+  if (/spear/i.test(preset)) return 'spear';
+  if (/axe/i.test(preset)) return 'axe';
+  if (/hammer/i.test(preset)) return 'pick';
+  if (/mace|mallet|club/i.test(preset)) return 'mace';
+  return 'unclassified';
+}
 const weaponFields = slot => selectField(slot+'Category','Weapon Category')+selectField(slot,'Weapon Preset')+
-  selectField(slot+'Projectile','Projectile ID')+
-  selectField(slot+'Effect','Equipment effect')+
-  '<details class="full"><summary>EDU weapon settings</summary><div class="grid">'+
+  '<details class="full"><summary>Advanced weapon options</summary><div class="grid">'+
+    selectField(slot+'Projectile','Projectile ID')+selectField(slot+'Effect','Equipment effect')+
     textField(slot+'Technique','Technique override')+textField(slot+'Damage','Damage type override')+
     textField(slot+'Sound','Sound override')+'</div></details>';
 const formationFields = [
@@ -79,16 +119,20 @@ const cr02Panel = createSystemPanel('cr02',
   crSection('Primary Weapon',weaponFields('primary'))+
   crSection('Secondary Weapon',weaponFields('secondary'))+
   crSection('Armour &amp; Shield',selectField('armor','Armour preset')+selectField('shield','Shield / offhand equipment')+
-    textField('armorSound','Armour sound override')+textField('armorLevels','Armour upgrade levels')+
-    textField('armorModels','Armour upgrade models'))+
+    textField('armorSound','Armour sound override')+textField('armorModels','Armour upgrade models')+
+    '<input type="hidden" name="armorLevels"><details class="full" data-armor-upgrades>'+
+      '<summary>Armour upgrade levels <span data-armor-upgrade-count></span></summary>'+
+      '<p class="hint">Select any number of levels. Enter the models above in the selected order shown below.</p>'+
+      '<p class="hint" data-armor-upgrade-order aria-live="polite"></p>'+
+      '<div class="checks" data-armor-upgrade-options role="group" aria-label="Armour upgrade levels"></div></details>')+
   crSection('Mount (Horse Type · Breed · Barding)',selectField('mount','Mount profile')+selectField('mountRole','Mount category')+
     selectField('mountId','Mount name (EDU)')+textField('mountHealth','Mount hit points','type="number" min="1"')+
     textField('mountEffects','Mount effects'),'mount')+
   crSection('Formation',formationFields.map(([key,label])=>textField(key,label,'type="number" min="0.01" step="0.01"')).join('')+
     textField('formationRanks','Ranks','type="number" min="1"')+textField('formationTypes','Formation types'))+
-  crSection('Attributes &amp; Costs',textField('attributes','Extra attributes (comma-separated)')+
+  crSection('Attributes &amp; Costs',
     baseCosts.map(([key,label])=>textField(key,label,'type="number" min="0" step="1"')).join('')+
-    '<p class="full hint" data-bodyguard-upkeep hidden>Bodyguard sets exported upkeep to 0.</p>')+
+    '<p class="full hint" data-bodyguard-upkeep hidden>Bodyguard sets exported upkeep to 0.</p>'+cr02UnitAttributesMarkup)+
   crSection('Combat &amp; Terrain Reference','<dl class="full cr-reference"></dl>')+
   crSection('Art Direction Commentary · optional',
     '<label class="full checks"><input name="artEnabled" type="checkbox"> Append art direction commentary to the EDU block</label>'+
@@ -135,17 +179,68 @@ function systemValues(panel) {
   const inputs = panel.querySelectorAll('input[name]:not([type=radio]),input[type=radio][name]:checked,select[name],textarea[name]');
   return Object.fromEntries([...inputs].map(node=>[node.name,node.type==='checkbox'?node.checked:node.value.trim()]));
 }
+function cr02ArmorUpgradeChoices(rows) {
+  const namesByLevel = new Map();
+  for (const [name, level] of rows) {
+    if (!/^\d+$/.test(level)) continue;
+    if (!namesByLevel.has(level)) namesByLevel.set(level, []);
+    namesByLevel.get(level).push(name);
+  }
+  return namesByLevel;
+}
+function cr02SelectedArmorUpgrades(value) {
+  return value.split(',').map(level=>level.trim()).filter(Boolean);
+}
+function cr02RenderArmorUpgrades(rows) {
+  const details = cr02Panel.querySelector('[data-armor-upgrades]');
+  const input = crField('armorLevels');
+  const selected = cr02SelectedArmorUpgrades(input.value);
+  const choices = cr02ArmorUpgradeChoices(rows);
+  // Preserve levels in existing draft data even if they are absent from this rules table.
+  for (const level of selected) if (!choices.has(level)) choices.set(level,['Existing level']);
+  const labelFor = level => level + ' · ' + choices.get(level).join(' / ');
+  const options = details.querySelector('[data-armor-upgrade-options]');
+  const choicesKey = JSON.stringify([...choices]);
+  if (options.dataset.choices !== choicesKey) {
+    options.dataset.choices = choicesKey;
+    options.replaceChildren(...[...choices.keys()].map(level=>{
+      const label = document.createElement('label');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.value = level;
+      checkbox.addEventListener('change',()=>{
+        const previous = cr02SelectedArmorUpgrades(input.value);
+        input.value=(checkbox.checked ? [...previous,level] : previous.filter(value=>value!==level)).join(', ');
+        renderCr02();
+      });
+      label.append(checkbox,' '+labelFor(level));
+      return label;
+    }));
+  }
+  for (const checkbox of options.querySelectorAll('input')) checkbox.checked=selected.includes(checkbox.value);
+  details.querySelector('[data-armor-upgrade-count]').textContent=selected.length ? '('+selected.length+' selected)' : '';
+  details.querySelector('[data-armor-upgrade-order]').textContent=selected.length ?
+    'Export order: '+selected.map(labelFor).join(' → ') : 'No upgrade levels selected.';
+}
 function cr02UpdateOptions() {
   const {category,unitClass,isPhalanx} = systemValues(cr02Panel);
   const opts = cr02Options(category,unitClass,isPhalanx);
+  const weaponFamilies = new Map(opts.weapons.map(w=>[w.id,cr02WeaponFamily(w)]));
+  const availableFamilies = new Set(weaponFamilies.values());
+  const familyLabels = Object.entries(WEAPON_FILTER_GROUPS).filter(([key])=>key);
   for (const slot of ['primary','secondary']) {
     const categorySelect = crField(slot+'Category');
-    setOptions(categorySelect,[['','All available'],...weaponKinds.filter(([kind])=>opts.weapons.some(w=>w.kind===kind))]);
-    const weapons = opts.weapons.filter(w=>!categorySelect.value || w.kind===categorySelect.value)
+    const secondary = slot==='secondary';
+    setOptions(categorySelect,[['','All available'],...(secondary?[['none','None']]:[]),
+      ...familyLabels.filter(([key])=>availableFamilies.has(key)),
+      ...(availableFamilies.has('unclassified')?[['unclassified','Unclassified']]:[])]);
+    const family = categorySelect.value;
+    const weapons = opts.weapons.filter(w=>!family || weaponFamilies.get(w.id)===family)
       .map(w=>[w.id,w.name+' ('+w.kind+')']);
-    setOptions(crField(slot),slot==='primary'?weapons:[['','None'],...weapons]);
+    setOptions(crField(slot),secondary && (!family || family==='none')?[['','None'],...weapons]:weapons);
   }
   crSet('armor',CR02_TABLES[opts.armor].filter(row=>row[6] && /^(Fast|Med|Slow)/.test(row[6])).map(row=>row[0]));
+  cr02RenderArmorUpgrades(CR02_TABLES[opts.armor]);
   crSet('shield',['None',...CR02_TABLES[opts.shields].map(row=>row[0])]);
   const mounted = category==='cavalry';
   const mountProfiles = (CR02_TABLES[opts.mounts]||[]).map(row=>row[0]).filter(profile=>cr02MountVariants(profile).length);
@@ -194,6 +289,36 @@ function nativeWeaponAttributes(descriptor) {
   if (lower.includes('area attack')) found.push('area');
   return [...new Set(found)].join(', ');
 }
+function cr02AutomaticUnitAttributes(fields, stats) {
+  const attrs = [...stats.attributes];
+  if (fields.isMercenary) attrs.push('mercenary_unit');
+  if (fields.category==='infantry' && fields.unitClass==='Missile') attrs.push('start_not_skirmishing');
+  if (fields.category==='infantry' && fields.unitClass==='Spearman') attrs.push('frighten_mounted');
+  return attrs;
+}
+function cr02NativeUnitAttributes(text) {
+  return tags(exportableAttrs(text,false)).filter(token=>{
+    const key=token.toLowerCase();
+    return !NATIVE_WEAPON_TAGS.has(key) && !/^spear_bonus_\d+$/.test(key) &&
+      !Object.hasOwn(TERRAIN_DEFINITIONS,key) && key!=='hook' && !/^anti[-_]/.test(key) &&
+      !/^(lock_morale|campaign_movement_horse_flag|engineer_flag|garrison_flag|bloc_flag|raider_flag)$/i.test(token);
+  });
+}
+function cr02ToggleUnitAttribute(text, token, enabled) {
+  const selected=tags(text).filter(existing=>existing.toLowerCase()!==token);
+  if (enabled) selected.push(token);
+  return selected.join(', ');
+}
+function cr02RenderUnitAttributes(fields, stats) {
+  const chosen=new Set(tags(fields.attributes).map(token=>token.toLowerCase()));
+  const automatic=new Set(cr02AutomaticUnitAttributes(fields,stats));
+  for (const node of cr02Panel.querySelectorAll('[data-cr02-unit-attribute]')) {
+    const token=node.dataset.cr02UnitAttribute;
+    node.checked=chosen.has(token) || automatic.has(token);
+    node.disabled=automatic.has(token) && !chosen.has(token);
+    node.closest('label').title=(node.disabled?'Provided automatically. ':'')+UNIT_ATTRIBUTE_DEFINITIONS[token];
+  }
+}
 function cr02Edu(fields,stats) {
   const {primary,secondary} = stats;
   const errors = [...stats.errors];
@@ -227,13 +352,11 @@ function cr02Edu(fields,stats) {
   for (const officer of tags(fields.officers)) add('officer',officer);
   add('mount',unit.mount);
   add('mount_effect',unit.mount_effect);
-  const attrs = [...tags(fields.attributes),...stats.attributes];
-  if (fields.isMercenary) {
-    attrs.push('mercenary_unit');
-    unit.mercenary_type=fields.mercenaryType;
-  }
-  if (fields.category==='infantry' && fields.unitClass==='Missile') attrs.push('start_not_skirmishing');
-  if (fields.category==='infantry' && fields.unitClass==='Spearman') attrs.push('frighten_mounted');
+  const manuallyChosen=cr02NativeUnitAttributes(fields.attributes);
+  const attrs = [...manuallyChosen,...cr02AutomaticUnitAttributes(fields,stats)];
+  if (fields.isMercenary) unit.mercenary_type=fields.mercenaryType;
+  // Retain old, explicitly entered values in JSON even when they cannot enter the native EDU.
+  if (tags(fields.attributes).length!==manuallyChosen.length) unit.legacy_unit_attributes=tags(fields.attributes);
   unit.attributes=[...new Set(attrs)].join(', ');
   add('attributes',unit.attributes);
   add('move_speed_mod',stats.speed);
@@ -336,12 +459,17 @@ function renderCr02() {
   cr02UpdateOptions();
   const fields=systemValues(cr02Panel);
   const s=cr02Compute(fields);
+  cr02RenderUnitAttributes(fields,s);
   const preview=cr02Panel.querySelector('.stats-summary');
   const signed = value => (value>=0?'+':'')+value;
+  const rangedClass = ['Skirmish','Missile'].includes(fields.unitClass);
+  const qualityStats = rangedClass
+    ? [['Ranged Quality',s.unitQuality],['Melee Quality',s.meleeQuality]]
+    : [['Unit Quality',s.unitQuality]];
   const stats = [['Morale',s.morale],['Discipline',s.discipline],['Training',s.training],
     ['Pri Attack',s.primary?.attack],['Pri Charge',s.primary?.charge],['Atk Delay',s.primary?.delay],
     ['Armour', [s.arm,s.defense,s.shield].join(' / ')],['Heat',s.heat],['Men',s.size],['Upkeep',s.upkeep],
-    ['Construct',s.recruit],['Melee Quality',s.meleeQuality],['Archetype Defense Skill',signed(s.baseline.defense)]];
+    ['Construct',s.recruit],...qualityStats];
   preview.replaceChildren(...stats.map(([label,value])=>{
     const card=document.createElement('div');
     card.className='stat-card';
@@ -491,6 +619,13 @@ for (const [key,panel] of Object.entries(systemPanels)) {
     if (event.target.matches('input[name],textarea[name]')) (key==='cr02'?renderCr02:renderSs64)();
   });
   if (key==='cr02') panel.addEventListener('change',event=>{
+    const token=event.target.dataset.cr02UnitAttribute;
+    if (token) {
+      const attrs=crField('attributes');
+      attrs.value=cr02ToggleUnitAttribute(attrs.value,token,event.target.checked);
+      renderCr02();
+      return;
+    }
     if (!event.target.matches('select[name]')) return;
     if (event.target.name==='archetype') applyCr02Archetype();
     renderCr02();
@@ -529,12 +664,35 @@ for (const [key,panel] of Object.entries(systemPanels)) {
     }
   });
 }
+const cr02Editor = mountCr02ItemEditor();
+let builderView = 'builder';
+function showBuilderTab(name) {
+  builderView = name === 'editor' ? 'editor' : 'builder';
+  switchBuilderSystem();
+}
 function switchBuilderSystem() {
   const system=systemSelect.value;
   const legacy=system==='cr01';
-  legacyTabs.hidden=legacyBuilder.hidden=legacyEditor.hidden=!legacy;
-  for (const [key,panel] of Object.entries(systemPanels)) panel.hidden=key!==system;
-  if (system==='cr02') renderCr02();
+  const hasEditor=legacy || system==='cr02';
+  const editing=hasEditor && builderView==='editor';
+  for (const [id,active] of [['btn-tab-builder',!editing],['btn-tab-editor',editing]]) {
+    const button=document.getElementById(id);
+    button.hidden=!hasEditor;
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed',String(active));
+  }
+  for (const [panel,active] of [[legacyBuilder,legacy&&!editing],[legacyEditor,legacy&&editing],[cr02Editor,system==='cr02'&&editing]]) {
+    panel.hidden=!active;
+    panel.classList.toggle('active',active);
+  }
+  for (const [key,panel] of Object.entries(systemPanels)) panel.hidden=key!==system || editing;
+  if (legacy && editing) editorSelectCat(editorCat);
+  if (legacy && !editing) {
+    populateWeaponSelects();
+    populateArmourPresets();
+    recalc();
+  }
+  if (system==='cr02' && !editing) renderCr02();
   if (system==='ss64') renderSs64();
 }
 systemSelect.addEventListener('change',switchBuilderSystem);

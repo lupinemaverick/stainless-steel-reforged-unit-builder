@@ -254,7 +254,7 @@
   }
   .tab-panel { display: none; }
   .tab-panel.active { display: block; }
-  #tab-editor {
+  #tab-editor, #tab-cr02-editor {
     padding: 16px 20px 40px;
     max-width: 1100px;
   }
@@ -340,16 +340,16 @@
     <h1>MUG Unit Builder</h1>
     <span class="sub">Medieval II Total War · based on the Modding Unit Guideline + EDU dictionary</span>
   </div>
+</header>
+
+<nav class="tabs" aria-label="Builder views">
+  <button type="button" class="active" id="btn-tab-builder" onclick="showTab('builder')">Unit Builder</button>
+  <button type="button" id="btn-tab-editor" onclick="showTab('editor')">Item Editor</button>
   <label class="system-selector">
     <strong>Unit-building system</strong>
     <select id="builder_system"></select>
   </label>
-</header>
-
-<div class="tabs" role="tablist">
-  <button type="button" class="active" id="btn-tab-builder" onclick="showTab('builder')">Unit Builder</button>
-  <button type="button" id="btn-tab-editor" onclick="showTab('editor')">Item Editor</button>
-</div>
+</nav>
 
 <div id="tab-builder" class="tab-panel active">
 <div class="layout">
@@ -2129,6 +2129,10 @@ function refreshMountSelects() {
 }
 
 function showTab(name) {
+  if (typeof showBuilderTab === "function") {
+    showBuilderTab(name);
+    return;
+  }
   document.getElementById("tab-builder").classList.toggle("active", name === "builder");
   document.getElementById("tab-editor").classList.toggle("active", name === "editor");
   document.getElementById("btn-tab-builder").classList.toggle("active", name === "builder");

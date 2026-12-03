@@ -19,7 +19,13 @@ function cr02Number(value) {
 
 function cr02Lookup(table, name, column = 0, group = 0) {
   const rows = CR02_TABLES[table] || [];
-  return rows.slice(group).find(row => row[column] === name) || [];
+  const index = rows.findIndex((row,i) => i>=group && row[column] === name);
+  return index < 0 ? [] : cr02PresetRow(table,index);
+}
+
+function cr02PresetRow(table,index) {
+  const row = CR02_TABLES[table][index];
+  return typeof cr02EditedRow === 'function' ? cr02EditedRow(table,index,row) : row;
 }
 
 const CR02_ARCHETYPE_TABLES = {
@@ -56,11 +62,11 @@ function cr02Archetype(name) {
 function cr02Options(category, unitClass, isPhalanx = false) {
   const [melee,twoHanded,ranged,effects,modifiers,armor,armorMods,shields,shieldMods,rangedMods,charge,chargeMods,mounts,mountRoles] = CR02_COLUMNS[category][unitClass];
   const weapons = [[ranged,'ranged'],[melee,'melee'],[twoHanded,'two-handed'],[charge,'charge']].flatMap(([table,kind]) =>
-    (CR02_TABLES[table] || []).map((row, index) => ({id:table+'-'+index, name:row[0], kind, row})))
+    (CR02_TABLES[table] || []).map((row, index) => ({id:table+'-'+index, name:row[0], kind, row:cr02PresetRow(table,index)})))
     .filter(w=>!w.name.endsWith(' (phalanx)'));
   if (category==='infantry' && isPhalanx) {
     CR02_TABLES[45].forEach((row,index)=>{
-      if (row[0].endsWith(' (phalanx)')) weapons.push({id:'45-'+index,name:row[0],kind:'two-handed',row});
+      if (row[0].endsWith(' (phalanx)')) weapons.push({id:'45-'+index,name:row[0],kind:'two-handed',row:cr02PresetRow(45,index)});
     });
   }
   return {weapons,effects,modifiers,armor,armorMods,shields,shieldMods,rangedMods,chargeMods,mounts,mountRoles};
@@ -229,7 +235,7 @@ function cr02Compute(fields) {
   const formation = rawFormation.includes(',') ? rawFormation.split(',').map(s=>+(n(s)+drillingDelta).toFixed(2)).join(', ') : '';
   const baseSpeed = mounted ? n(mount[2])+n(role[5]) : n(CR02_TABLES[115].find(r=>r[0]===armor[6])?.[2]);
   const speed = +(baseSpeed+n(effectiveShield[4]?.match(/mov_speed_mod\s+([+-][\d.]+)/)?.[1])).toFixed(2);
-  return {primary,secondary,defenseWeapon,armorAgility,meleeQuality,arm,defense,baseline,baseMorale,attributes,shield:shieldDefense,heat,terrain:geographic[terrainCol],speed,
+  return {primary,secondary,defenseWeapon,armorAgility,unitQuality:quality,meleeQuality,arm,defense,baseline,baseMorale,attributes,shield:shieldDefense,heat,terrain:geographic[terrainCol],speed,
     morale,discipline,training,formation,formationTypes:phalanx?'square, phalanx':'square',health:n(health[1]),mountAsset,mountRole,mountMass,budget,commandAttribute,
     mountHealth:mounted?input('mountHealth',mountAsset?.health):null,
     turns:input('turns',budget.turns),weaponCost:input('weaponCost',budget.weaponCost),armorCost:input('armorCost',budget.armorCost),customCost:input('customCost',budget.customCost),

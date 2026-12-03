@@ -105,7 +105,7 @@ s=s.replace('Reforged weapon category · editable proposal v0.1','Reforged weapo
 s=s.replace('Standard','Average')
 systems = 'const CR02_TABLES = ' + (root/'combat_v02_tables.json').read_text(encoding='utf-8') + ';\n'
 systems += 'const CR02_REFERENCE = ' + (root/'combat_v02_reference.json').read_text(encoding='utf-8') + ';\n'
-systems += '\n'.join((root/name).read_text(encoding='utf-8') for name in ['combat_v02_reference.js', 'combat_v02.js', 'system_builder.js'])
+systems += '\n'.join((root/name).read_text(encoding='utf-8') for name in ['combat_v02_reference.js', 'combat_v02.js', 'combat_v02_item_editor.js', 'system_builder.js'])
 s = s.replace('</script>\n</body>', systems+'\n</script>\n</body>')
 p.write_text(s,encoding='utf-8')
 print('Updated', p)
