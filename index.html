@@ -6338,9 +6338,10 @@ function renderCr02() {
   const preview=cr02Panel.querySelector('.stats-summary');
   const signed = value => (value>=0?'+':'')+value;
   const rangedClass = ['Skirmish','Missile'].includes(fields.unitClass);
+  const compactQuality = value => value?.split(' ',1)[0];
   const qualityStats = rangedClass
-    ? [['Ranged Quality',s.unitQuality],['Melee Quality',s.meleeQuality]]
-    : [['Unit Quality',s.unitQuality]];
+    ? [['Ranged Quality',compactQuality(s.unitQuality)],['Melee Quality',compactQuality(s.meleeQuality)]]
+    : [['Unit Quality',compactQuality(s.unitQuality)]];
   const stats = [['Morale',s.morale],['Discipline',s.discipline],['Training',s.training],
     ['Pri Attack',s.primary?.attack],['Pri Charge',s.primary?.charge],['Atk Delay',s.primary?.delay],
     ['Armour', [s.arm,s.defense,s.shield].join(' / ')],['Heat',s.heat],['Men',s.size],['Upkeep',s.upkeep],
