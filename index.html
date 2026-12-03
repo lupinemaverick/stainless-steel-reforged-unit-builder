@@ -5428,7 +5428,7 @@ const CR02_REFERENCE = {
   }
 }
 ;
-/* Use IDs observed in the RC2.0 base EDU. No projectile or mount IDs are synthesized. */
+/* Start with IDs observed in the RC2.0 base EDU, with the CR0.2 Brawler naming override. */
 const CR02_MOUNT_ROLES = {ha:'HA/Javelin', lancer:'Lancer', charger:'Charger', brawler:'Brawler'};
 const CR02_PROJECTILE_QUALITIES = ['exceptional','elite','superior','average','militia','peasant_militia','peasant'];
 
@@ -5437,7 +5437,14 @@ function cr02MountVariants(profile) {
     'cataphract horse':'cataphract armoured horse',
     'eastern armored horse (ME)':'eastern armoured horse'
   })[profile] || profile.replace('armored','armoured');
-  return Object.entries(CR02_REFERENCE.mounts).flatMap(([id,health])=>{
+  const mounts = CR02_REFERENCE.mounts;
+  const names = new Map();
+  for (const [sourceId,health] of Object.entries(mounts)) {
+    const id = sourceId.replace(/ horse brawler charger$/, ' horse brawler');
+    // If the renamed ID already exists, keep that mount's recorded hit points.
+    names.set(id, mounts[id] ?? health);
+  }
+  return [...names].flatMap(([id,health])=>{
     if (id === base) return [{id,health,role:/pony/.test(base)?'All ponies':'None',animation:''}];
     if (!id.startsWith(base+' ')) return [];
     const suffix = id.slice(base.length+1).toLowerCase().split(' ');

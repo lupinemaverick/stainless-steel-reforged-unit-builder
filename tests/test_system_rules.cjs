@@ -176,6 +176,30 @@ assert.equal(kata.defense,5); // Same sidearm and archetype, no Agility or inher
 
 const invalidMount = compute('Heavy','Couched lance',{mount:'heavy horse',mountRole:'Lancer',mountId:'fake horse'});
 assert.equal(invalidMount.mountAsset,undefined);
+const brawlerProfiles = new Map([
+  ['armored horse','armoured horse brawler'],
+  ['barded horse','barded horse brawler'],
+  ['early heavy horse','early heavy horse brawler'],
+  ['eastern armored horse (ME)','eastern armoured horse brawler'],
+  ['heavy horse','heavy horse brawler'],
+  ['mamluk armored horse','mamluk armoured horse brawler'],
+  ['russian barded horse','russian barded horse brawler']
+]);
+for (const [profile,id] of brawlerProfiles) {
+  const variants = context.cr02MountVariants(profile);
+  assert.equal(variants.filter(w=>w.id===id).length,1);
+  assert.ok(!variants.some(w=>w.id.endsWith('horse brawler charger')));
+  const chosen = context.cr02MountChoice(profile,'Brawler','Average Quality','normal',null,'Heavy');
+  assert.equal(chosen.id,id);
+  assert.equal(chosen.role,'Brawler');
+  assert.equal(chosen.health,CR02_REFERENCE.mounts[id] ?? CR02_REFERENCE.mounts[id+' charger']);
+}
+const brawler = compute('Heavy','Couched lance',{...loadout,mount:'armored horse',mountRole:'Brawler'});
+assert.equal(brawler.mountAsset.id,'armoured horse brawler');
+assert.equal(brawler.mountHealth,3);
+assert.equal(brawler.mountRole,'Brawler');
+assert.equal(context.cr02MountVariants('french armored horse')[0].role,'Lancer');
+
 
 const variants = weapons => weapons.filter(w=>w.name.endsWith(' (phalanx)'));
 for (const unitClass of ['Light','Heavy','Spearman','Skirmish','Missile']) {
