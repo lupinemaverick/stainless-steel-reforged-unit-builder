@@ -44,38 +44,41 @@ const cr02UnitAttributesMarkup = '<input name="attributes" type="hidden">'+
   cr02UnitAttributeGroups.map(([group,keys])=>'<fieldset><legend>'+group+'</legend><div class="checks">'+keys.map(token=>
     '<label title="'+UNIT_ATTRIBUTE_DEFINITIONS[token]+'"><input type="checkbox" data-cr02-unit-attribute="'+token+'"> '+token+'</label>'
   ).join('')+'</div></fieldset>').join('')+'</div>';
-// Use the CR0.1 browsing families without importing its presets or stat rules.
+// CR0.2 browsing groups only. Preset IDs, tables, and weapon kinds stay unchanged.
 function cr02WeaponFamily({kind,name}) {
-  const preset = name.replace(/ \(phalanx\)$/i,'');
   if (kind==='ranged') {
-    if (/javelin|pilum/i.test(preset)) return 'thrown';
-    if (/crossbow|arbalest/i.test(preset)) return 'crossbow';
-    if (/bow/i.test(preset)) return 'bow';
+    if (/javelin|pilum/i.test(name)) return 'thrown';
+    if (/crossbow|arbalest/i.test(name)) return 'crossbow';
+    if (/bow/i.test(name)) return 'bow';
     return 'firearm';
   }
-  if (kind==='charge') return /\blance\b/i.test(preset)?'lance':'spear';
+  if (kind==='charge') return 'charge';
   if (kind==='two-handed') {
-    if (/estoc/i.test(preset)) return 'estoc';
-    if (/claymore/i.test(preset)) return 'greatsword';
-    if (/swordstaff|voulge/i.test(preset)) return 'glaive';
-    if (/sword/i.test(preset)) return 'longsword';
-    if (/pike/i.test(preset)) return 'pike';
-    if (/spear/i.test(preset)) return 'fighting_spear';
-    if (/pollaxe|pollhammer/i.test(preset)) return 'poleaxe';
-    if (/axe/i.test(preset)) return 'longaxe';
-    if (/halberd/i.test(preset)) return 'halberd';
-    if (/bill/i.test(preset)) return 'bill';
-    if (/club/i.test(preset)) return 'mace';
-    return 'unclassified';
+    if (/pike|spear/i.test(name)) return 'long_spear';
+    if (/poll|halberd|bill|voulge|swordstaff/i.test(name)) return 'polearm';
+    if (/sword|estoc|claymore/i.test(name)) return 'long_sword';
+    if (/axe/i.test(name)) return 'greataxe';
   }
-  if (/knife/i.test(preset)) return 'knife';
-  if (/rapier|c&t|cut & thrust/i.test(preset)) return 'sword_thrust';
-  if (/sword|falchion/i.test(preset)) return 'sword_cut';
-  if (/spear/i.test(preset)) return 'spear';
-  if (/axe/i.test(preset)) return 'axe';
-  if (/hammer/i.test(preset)) return 'pick';
-  if (/mace|mallet|club/i.test(preset)) return 'mace';
-  return 'unclassified';
+  if (/knife/i.test(name)) return 'knife';
+  if (/sword|falchion|rapier/i.test(name)) return 'sword';
+  if (/spear/i.test(name)) return 'spear';
+  if (/axe/i.test(name)) return 'axe';
+  if (/hammer|mace|mallet|club/i.test(name)) return 'blunt';
+  return 'other';
+}
+const cr02WeaponFamilies = [
+  ['knife','Knives & Daggers'], ['sword','Swords (One-handed)'],
+  ['spear','Spears (One-handed)'], ['axe','Axes (One-handed)'],
+  ['blunt','Maces, Hammers & Clubs'], ['long_sword','Swords (Two-handed)'],
+  ['greataxe','Greataxes (Two-handed)'], ['long_spear','Spears & Pikes (Two-handed)'],
+  ['polearm','Other Polearms'], ['charge','Charge Weapons'],
+  ['bow','Bows'], ['crossbow','Crossbows'], ['thrown','Thrown Weapons'],
+  ['firearm','Firearms'], ['other','Other Weapons']
+];
+function cr02WeaponPresetLabel({kind,name}) {
+  return name.replace(/, (?:c&t|cut & thrust)$/i, ', Cut & Thrust')
+    .replace(/, cut(?:ting)?$/i, ', Cut').replace(/^Long sword,/i, 'Longsword,')+
+    (name.endsWith(' (phalanx)')?'':' ('+kind+')');
 }
 const cr02WeaponExtras = ['Projectile','Effect','Type','Technique','Damage','Sound','Attributes'];
 const cr02WeaponInputs = [...CR02_WEAPON_NUMBERS.map(([name])=>name),...cr02WeaponExtras];
@@ -266,16 +269,14 @@ function cr02UpdateOptions() {
   const opts = cr02Options(category,unitClass,isPhalanx);
   const weaponFamilies = new Map(opts.weapons.map(w=>[w.id,cr02WeaponFamily(w)]));
   const availableFamilies = new Set(weaponFamilies.values());
-  const familyLabels = Object.entries(WEAPON_FILTER_GROUPS).filter(([key])=>key);
   for (const slot of ['primary','secondary']) {
     const categorySelect = crField(slot+'Category');
     const secondary = slot==='secondary';
     setOptions(categorySelect,[['','All available'],...(secondary?[['none','None']]:[]),
-      ...familyLabels.filter(([key])=>availableFamilies.has(key)),
-      ...(availableFamilies.has('unclassified')?[['unclassified','Unclassified']]:[])]);
+      ...cr02WeaponFamilies.filter(([key])=>availableFamilies.has(key))]);
     const family = categorySelect.value;
     const weapons = opts.weapons.filter(w=>!family || weaponFamilies.get(w.id)===family)
-      .map(w=>[w.id,w.name+' ('+w.kind+')']);
+      .map(w=>[w.id,cr02WeaponPresetLabel(w)]);
     setOptions(crField(slot),secondary && (!family || family==='none')?[['','None'],...weapons]:weapons);
   }
   crSet('armor',CR02_TABLES[opts.armor].filter(row=>row[6] && /^(Fast|Med|Slow)/.test(row[6])).map(row=>row[0]));

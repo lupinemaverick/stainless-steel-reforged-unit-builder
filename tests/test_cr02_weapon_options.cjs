@@ -30,22 +30,36 @@ vm.runInContext([
 const {cr02Options,cr02WeaponFamily} = context;
 
 const cases = {
-  'Knife':'knife','Rapier':'sword_thrust','Arming sword, c&t':'sword_thrust',
-  'Arming sword, cut':'sword_cut','Pollaxe':'poleaxe','Pike':'pike',
-  'Axe (melee)':'axe','Axe (two-handed)':'longaxe',
-  'Spear (melee)':'spear','Spear (two-handed)':'fighting_spear','Spear (charge)':'spear',
-  'Voulge (phalanx)':'glaive','Billhook (phalanx)':'bill','Halberd (phalanx)':'halberd',
-  'Improvised farm tool':'unclassified','Claymore':'greatsword','Estoc':'estoc',
-  'Couched lance':'lance','Arming sword, cutting':'sword_cut','Horseman’s hammer':'pick',
+  'Knife':'knife','Rapier':'sword','Light sword, c&t':'sword','Arming sword, c&t':'sword',
+  'Arming sword, cut':'sword','Longsword, c&t':'sword','Falchion':'sword',
+  'Pollaxe':'polearm','Pike':'long_spear','Axe (melee)':'axe','Axe (two-handed)':'greataxe',
+  'Spear (melee)':'spear','Spear (two-handed)':'long_spear','Spear (charge)':'charge',
+  'Voulge (phalanx)':'polearm','Billhook (phalanx)':'polearm','Halberd (phalanx)':'polearm',
+  'Swordstaff (phalanx)':'polearm','Improvised farm tool':'other','Claymore':'long_sword','Estoc':'long_sword',
+  'Couched lance':'charge','Arming sword, cutting':'sword','Horseman’s hammer':'blunt',
   'Javelin':'thrown','War bow':'bow','Arbalest (steel crossbow)':'crossbow','Early cavalry pistol':'firearm'
 };
+const available = ['infantry','cavalry'].flatMap(category=>['Light','Heavy','Spearman','Skirmish','Missile'].flatMap(unitClass=>
+  [false,true].flatMap(phalanx=>cr02Options(category,unitClass,phalanx).weapons)));
 for (const [name,family] of Object.entries(cases)) {
-  const types = ['infantry','cavalry'].flatMap(category=>['Heavy','Spearman','Missile'].flatMap(unitClass=>
-    cr02Options(category,unitClass,true).weapons));
-  const weapons = types.filter(weapon=>name===weapon.name+' ('+weapon.kind+')' || name===weapon.name);
+  const weapons = available.filter(weapon=>name===weapon.name+' ('+weapon.kind+')' || name===weapon.name);
   assert.ok(weapons.length,name);
   for (const weapon of weapons) assert.equal(cr02WeaponFamily(weapon),family,name);
 }
+const groups = new Map(vm.runInContext('cr02WeaponFamilies',context));
+assert.equal(groups.get('sword'),'Swords (One-handed)');
+assert.equal(groups.get('spear'),'Spears (One-handed)');
+assert.equal(groups.get('greataxe'),'Greataxes (Two-handed)');
+for (const w of available) {
+  assert.ok(groups.has(cr02WeaponFamily(w)),w.name);
+  if (w.name!=='Improvised farm tool') assert.notEqual(cr02WeaponFamily(w),'other',w.name);
+}
+const label = (name,kind='melee')=>context.cr02WeaponPresetLabel({kind,name});
+assert.equal(label('Light sword, c&t'),'Light sword, Cut & Thrust (melee)');
+assert.equal(label('Arming sword, cutting'),'Arming sword, Cut (melee)');
+assert.equal(label('Long sword, cut & thrust'),'Longsword, Cut & Thrust (melee)');
+assert.equal(label('Spear','charge'),'Spear (charge)');
+assert.equal(label('Voulge (phalanx)','two-handed'),'Voulge (phalanx)');
 
 for (const slot of ['primary','secondary']) {
   const html = vm.runInContext('weaponFields('+JSON.stringify(slot)+')',context);
