@@ -123,6 +123,29 @@ assert.equal(knight.mass,1);
 assert.equal(knight.mountMass,5.5);
 assert.equal(knight.recruit,1277);
 assert.equal(knight.upkeep,660);
+const heavyWeapons = cr02Options('cavalry','Heavy').weapons;
+const findWeapon = name => heavyWeapons.find(weapon => weapon.name===name).id;
+const loadout = {mount:'heavy horse',mountRole:'Lancer',armor:'Heavy Mail',shield:'Heater'};
+const lanceOnly = compute('Heavy','Couched lance',loadout);
+for (const sidearm of ['Arming sword, cut & thrust','Horseman’s axe']) {
+  const pair = compute('Heavy','Couched lance',{...loadout,secondary:findWeapon(sidearm)});
+  assert.equal(pair.defenseWeapon,pair.secondary);
+  assert.notEqual(pair.secondary.defense,lanceOnly.primary.defense);
+  assert.equal(pair.defense,lanceOnly.defense-lanceOnly.primary.defense+pair.secondary.defense);
+  assert.deepEqual(pair.primary,lanceOnly.primary);
+  assert.equal(pair.shield,lanceOnly.shield);
+  assert.equal(pair.arm,lanceOnly.arm);
+}
+assert.equal(lanceOnly.defenseWeapon,lanceOnly.primary);
+const twoChargeWeapons = compute('Heavy','Couched lance',{...loadout,secondary:findWeapon('Couched light lance')});
+assert.equal(twoChargeWeapons.defense,lanceOnly.defense);
+const swordPrimary = compute('Heavy','Arming sword, cut & thrust',loadout);
+assert.equal(compute('Heavy','Arming sword, cut & thrust',{...loadout,secondary:findWeapon('Horseman’s axe')}).defense,swordPrimary.defense);
+const skirmishWeapons = cr02Options('cavalry','Skirmish').weapons;
+const skirmishCharge = compute('Skirmish','Couched lance',loadout);
+const skirmishChargeWithBow = compute('Skirmish','Couched lance',{...loadout,secondary:skirmishWeapons.find(w=>w.name==='War bow').id});
+assert.equal(skirmishChargeWithBow.defense,skirmishCharge.defense);
+
 const invalidMount = compute('Heavy','Couched lance',{mount:'heavy horse',mountRole:'Lancer',mountId:'fake horse'});
 assert.equal(invalidMount.mountAsset,undefined);
 
