@@ -10,6 +10,7 @@ const armorUpgradeSource = source.slice(
 );
 const makeNode = () => ({
   dataset:{}, children:[], listeners:{}, textContent:'',
+  style:{values:{},setProperty(key,value){this.values[key]=value;}},
   append(...children) { this.children.push(...children); },
   replaceChildren(...children) { this.children=children; },
   querySelectorAll() { return this.children.map(label=>label.children[0]); },
@@ -39,6 +40,9 @@ for (const id of [40,48,58,68,77,91,105]) {
   assert.deepEqual(Array.from(choices.get('22')),['Improved Metallurgy']);
 }
 context.renderCr02();
+assert.deepEqual(options.querySelectorAll().map(node=>node.value),
+  [...Array.from({length:28},(_,i)=>String(i)),'99']);
+assert.deepEqual(options.style.values,{'--rows-2':15,'--rows-3':10});
 assert.equal(armorLevels.value,'23, 11, 99','re-render preserves imported order');
 assert.equal(getOption('99').checked,true,'unknown existing level remains selected');
 assert.match(order.textContent,/23 · Gothic Plate → 11 · Heavy Mail → 99 · Existing level/);

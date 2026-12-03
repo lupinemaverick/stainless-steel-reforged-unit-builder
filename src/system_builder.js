@@ -232,10 +232,17 @@ function cr02RenderArmorUpgrades(rows) {
   for (const level of selected) if (!choices.has(level)) choices.set(level,['Existing level']);
   const labelFor = level => level + ' · ' + choices.get(level).join(' / ');
   const options = details.querySelector('[data-armor-upgrade-options]');
-  const choicesKey = JSON.stringify([...choices]);
+  // Order the controls, not the selected levels that are paired with the model list.
+  const ordered = [...choices.keys()].sort((a,b)=>{
+    const left = /^\d+$/.test(a) ? Number(a) : Infinity;
+    const right = /^\d+$/.test(b) ? Number(b) : Infinity;
+    return left===right ? 0 : left-right;
+  });
+  const choicesKey = JSON.stringify(ordered.map(level=>[level,choices.get(level)]));
   if (options.dataset.choices !== choicesKey) {
     options.dataset.choices = choicesKey;
-    options.replaceChildren(...[...choices.keys()].map(level=>{
+    for (const columns of [2,3]) options.style.setProperty('--rows-'+columns,Math.max(1,Math.ceil(ordered.length/columns)));
+    options.replaceChildren(...ordered.map(level=>{
       const label = document.createElement('label');
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
