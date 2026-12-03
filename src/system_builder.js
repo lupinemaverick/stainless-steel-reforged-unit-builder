@@ -77,11 +77,43 @@ function cr02WeaponFamily({kind,name}) {
   if (/mace|mallet|club/i.test(preset)) return 'mace';
   return 'unclassified';
 }
+const cr02WeaponExtras = ['Projectile','Effect','Type','Technique','Damage','Sound','Attributes'];
+const cr02WeaponInputs = [...CR02_WEAPON_NUMBERS.map(([name])=>name),...cr02WeaponExtras];
+const cr02SlotDrafts = {primary:new Map(),secondary:new Map()};
+// A bare Batter tag uses the design default; do not prefill the old test magnitude.
+const cr02WeaponAttributeControls = ATTRIBUTE_CONTROLS.map(def=>def.key==='batter'?{...def,magnitude:''}:def);
+const numberWeaponField = (slot, suffix) => {
+  const [, , label, min] = CR02_WEAPON_NUMBERS.find(([id])=>id===suffix);
+  return textField(slot+suffix,label,'type="number" step="1"'+(min===0?' min="0"':''));
+};
+const cr02WeaponAttributeFields = native => cr02WeaponAttributeControls.filter(def=>Boolean(def.native)===native).map(def=>
+  '<label><input type="checkbox" data-weapon-attribute="'+def.key+'"> '+def.label+'</label>').join('');
+const cr02WeaponMagnitudeFields = cr02WeaponAttributeControls.filter(def=>def.magnitude!==undefined).map(def=>
+  '<label hidden>'+def.label+' · X'+(def.key==='spear_bonus'?
+    '<select data-weapon-magnitude="'+def.key+'">'+[2,4,6,8,10,12].map(n=>
+      '<option'+(n===def.magnitude?' selected':'')+'>'+n+'</option>').join('')+'</select>':
+    '<input type="number" min="0" step="1" data-weapon-magnitude="'+def.key+'" value="'+def.magnitude+'">')+'</label>').join('');
 const weaponFields = slot => selectField(slot+'Category','Weapon Category')+selectField(slot,'Weapon Preset')+
-  '<details class="full"><summary>Advanced weapon options</summary><div class="grid">'+
-    selectField(slot+'Projectile','Projectile ID')+selectField(slot+'Effect','Equipment effect')+
-    textField(slot+'Technique','Technique override')+textField(slot+'Damage','Damage type override')+
-    textField(slot+'Sound','Sound override')+'</div></details>';
+  '<details class="full" data-weapon-options="'+slot+'"><summary>Advanced weapon options</summary>'+
+  '<p class="hint">Blank fields use the calculated preset values shown. Overrides affect only this weapon slot.</p>'+
+  '<fieldset class="grid" data-weapon-fields>'+
+    numberWeaponField(slot,'Attack')+numberWeaponField(slot,'Charge')+
+    selectField(slot+'Projectile','Missile type')+selectField(slot+'Type','Weapon type')+
+    numberWeaponField(slot,'Range')+numberWeaponField(slot,'Ammo')+
+    textField(slot+'Technique','Tech')+textField(slot+'Damage','Damage type')+textField(slot+'Sound','Sound')+
+    numberWeaponField(slot,'Distance')+numberWeaponField(slot,'Heat')+numberWeaponField(slot,'Delay')+
+    selectField(slot+'Effect','Equipment effect')+
+    '<p class="full hint">'+(slot==='primary'?
+      'The primary weapon supplies the unit-wide charge distance and weapon heat in the EDU.':
+      'Secondary charge distance and weapon heat are recorded in JSON. The EDU uses one unit-wide value for each, derived from the primary weapon.')+'</p>'+
+    '<input type="hidden" name="'+slot+'Attributes">'+
+    '<fieldset class="full"><legend>Weapon attributes</legend><p class="hint">Checked native attributes are exported to the EDU.</p>'+
+      '<div class="checks">'+cr02WeaponAttributeFields(true)+'</div>'+
+      '<p class="hint">Custom proposals are saved in JSON only. No game behavior is implemented here.</p>'+
+      '<div class="checks">'+cr02WeaponAttributeFields(false)+'</div>'+
+      '<div class="grid" data-weapon-magnitudes>'+cr02WeaponMagnitudeFields+'</div></fieldset>'+
+    '<div class="full"><button type="button" class="secondary" data-reset-weapon="'+slot+'">Reset slot overrides</button></div>'+
+  '</fieldset></details>';
 const formationFields = [
   ['formationCloseSides','Close s2s'],['formationCloseFront','Close f2b'],
   ['formationLooseSides','Loose s2s'],['formationLooseFront','Loose f2b']
@@ -269,11 +301,28 @@ function cr02UpdateOptions() {
   for (const slot of ['primary','secondary']) {
     const selected=opts.weapons.find(w=>w.id===crField(slot).value);
     const kind=selected?.kind;
+    const box=cr02Panel.querySelector('[data-weapon-options="'+slot+'"]');
+    const preset=selected?.id || '';
+    const previous=box.dataset.preset;
+    if (previous && previous!==preset) cr02SlotDrafts[slot].set(previous,
+      Object.fromEntries(cr02WeaponInputs.map(key=>[key,crField(slot+key).value])));
     const projectiles = kind==='ranged' ? cr02ProjectileChoices(selected.name,crField('quality').value,category,unitClass) : [];
-    setOptions(crField(slot+'Projectile'),[['',projectiles[0]?'Automatic · '+projectiles[0]:'Automatic'],...entries(projectiles)]);
-    crField(slot+'Projectile').closest('label').hidden=kind!=='ranged';
+    setOptions(crField(slot+'Projectile'),[['',kind==='ranged'?(projectiles[0]?'Automatic · '+projectiles[0]:'Automatic'):'None'],...entries(projectiles)]);
+    const types=kind==='ranged'?['missile','thrown']:['melee'];
+    setOptions(crField(slot+'Type'),[['','Automatic'],...entries(types)]);
     crField(slot+'Effect').closest('label').hidden=!kind||kind==='ranged';
     crSet(slot+'Effect',['None',...CR02_TABLES[opts.effects].map(r=>r[0]).filter(name=>/heavy weapon|rustic/i.test(name))]);
+    if (previous!==preset) {
+      const draft=cr02SlotDrafts[slot].get(preset) || {};
+      for (const key of cr02WeaponInputs) {
+        const input=crField(slot+key), value=draft[key] ?? '';
+        if (input.tagName!=='SELECT' || [...input.options].some(option=>option.value===value)) input.value=value;
+        else input.selectedIndex=0;
+      }
+      box.dataset.preset=preset;
+    }
+    box.querySelector('[data-weapon-fields]').disabled=!kind;
+    for (const key of ['Projectile','Range','Ammo']) crField(slot+key).disabled=kind!=='ranged';
   }
 }
 
@@ -288,6 +337,58 @@ function nativeWeaponAttributes(descriptor) {
   if (bonus) found.push('spear_bonus_'+bonus[1]);
   if (lower.includes('area attack')) found.push('area');
   return [...new Set(found)].join(', ');
+}
+
+function cr02WeaponDefaultsForEdu(weapon) {
+  const desc=(weapon.descriptor || '').toLowerCase();
+  if (weapon.kind==='ranged') return CR02_REFERENCE.projectiles[weapon.projectile] || [];
+  return ['melee','melee_blade',desc.includes('piercing')||weapon.kind==='charge'?'piercing':
+    desc.includes('slashing')||/sword|axe|falchion/i.test(weapon.name)?'slashing':'blunt',
+    /spear|lance|pike/i.test(weapon.name)?'spear':/sword|falchion/i.test(weapon.name)?'sword':
+      /axe/i.test(weapon.name)?'axe':/mace|hammer|club|mallet/i.test(weapon.name)?'mace':'none'];
+}
+
+function cr02WeaponTags(weapon, override) {
+  const picked = override ? tags(override.toLowerCase()) : tags(nativeWeaponAttributes(weapon?.descriptor));
+  const native = [...new Set(picked.filter(tag=>NATIVE_WEAPON_TAGS.has(tag)))];
+  const design = [...new Set(picked.filter(tag=>cr02WeaponAttributeControls.some(def=>!def.native&&attributeMatch(def,tag)))
+    .map(tag=>tag==='hook_drag'?'hook':tag))];
+  return {native,design};
+}
+
+function cr02RenderWeaponInputs(slot, stats) {
+  const box=cr02Panel.querySelector('[data-weapon-options="'+slot+'"]');
+  const defaults=stats.weaponDefaults[slot];
+  const defaultNumber=(key)=>key==='distance'?(defaults?.distance || (defaults?30:null)):defaults?.[key];
+  for (const [suffix,key] of CR02_WEAPON_NUMBERS) crField(slot+suffix).placeholder=defaultNumber(key) ?? '';
+  const [type,technique,damage,sound]=defaults?cr02WeaponDefaultsForEdu(defaults):[];
+  for (const [suffix,value] of [['Technique',technique],['Damage',damage],['Sound',sound]]) {
+    crField(slot+suffix).placeholder=value ?? '';
+  }
+  crField(slot+'Type').options[0].textContent=type?'Automatic · '+type:'Automatic';
+  const {native,design}=cr02WeaponTags(defaults,crField(slot+'Attributes').value);
+  const chosen=[...native,...design.map(tag=>tag==='hook'?'hook_drag':tag)];
+  for (const def of cr02WeaponAttributeControls) {
+    const match=chosen.find(tag=>attributeMatch(def,tag));
+    box.querySelector('[data-weapon-attribute="'+def.key+'"]').checked=Boolean(match);
+    if (def.magnitude===undefined) continue;
+    const control=box.querySelector('[data-weapon-magnitude="'+def.key+'"]');
+    control.closest('label').hidden=!match;
+    const value=match?.match(/_(\d+)$/)?.[1] ?? def.magnitude;
+    if (control!==document.activeElement || !match) control.value=value;
+  }
+}
+
+function cr02ReadWeaponToggles(box) {
+  const selected=[];
+  for (const def of cr02WeaponAttributeControls) {
+    if (!box.querySelector('[data-weapon-attribute="'+def.key+'"]').checked) continue;
+    const input=box.querySelector('[data-weapon-magnitude="'+def.key+'"]');
+    const n=input?.value;
+    const value=n!==undefined && /^\d+$/.test(n) && Number.isSafeInteger(Number(n)) ? Number(n) : def.magnitude;
+    selected.push(value===undefined || value==='' ? def.key : def.key+'_'+value);
+  }
+  crField(box.dataset.weaponOptions+'Attributes').value=selected.join(', ') || 'no';
 }
 function cr02AutomaticUnitAttributes(fields, stats) {
   const attrs = [...stats.attributes];
@@ -327,6 +428,16 @@ function cr02Edu(fields,stats) {
   if (fields.category==='cavalry' && !stats.mountAsset) errors.push('Choose a mount variant compatible with the selected mount profile and role.');
   if (fields.category==='cavalry' && (!Number.isInteger(stats.mountHealth) || stats.mountHealth<1)) errors.push('Mount hit points must be a positive integer.');
   if ([primary,secondary].some(w=>w?.kind==='ranged'&&!w.projectile)) errors.push('No compatible projectile is selected. Choose a projectile from the weapon’s registered IDs.');
+  for (const [slot,weapon] of [['primary',primary],['secondary',secondary]]) {
+    if (!weapon) continue;
+    const type=fields[slot+'Type'];
+    if (type && !(weapon.kind==='ranged'?['missile','thrown']:['melee']).includes(type)) {
+      errors.push('Choose a weapon type compatible with the '+slot+' preset.');
+    }
+    if (['Technique','Damage','Sound'].some(key=>fields[slot+key] && !/^[a-z0-9_-]+$/i.test(fields[slot+key]))) {
+      errors.push('Enter a single EDU token for each '+slot+' weapon tech, damage type or sound override.');
+    }
+  }
   const formationDefaults = (stats.formation || '').split(/,\s*/);
   const formation = formationFields.map(([key],i)=>fields[key] || formationDefaults[i] || '').join(', ');
   if (formation.split(',').some(value=>!Number.isFinite(Number(value)) || Number(value)<=0)) errors.push('Formation spacing must contain four positive values.');
@@ -366,22 +477,20 @@ function cr02Edu(fields,stats) {
   unit.formation_ranks=fields.formationRanks || (unit.mount?2:4);
   unit.formation_types=formationTypes.join(', ');
   add('stat_health',unit.mount?[stats.health,stats.mountHealth].join(', '):stats.health);
+  unit.weapon_design={};
   for (const [slot,w] of [['pri',primary],['sec',secondary]]) {
     if (!w) continue;
-    const desc = (w.descriptor || '').toLowerCase();
     const inputSlot=slot==='pri'?'primary':'secondary';
-    const ranged=w.kind==='ranged';
-    const [weaponType,technique,damage,sound,effect] = ranged ? CR02_REFERENCE.projectiles[w.projectile] :
-      ['melee','melee_blade',desc.includes('piercing')||w.kind==='charge'?'piercing':
-        desc.includes('slashing')||/sword|axe|falchion/i.test(w.name)?'slashing':'blunt',
-        /spear|lance|pike/i.test(w.name)?'spear':/sword|falchion/i.test(w.name)?'sword':
-          /axe/i.test(w.name)?'axe':/mace|hammer|club|mallet/i.test(w.name)?'mace':'none'];
-    const values=[w.attack,w.charge,w.projectile,w.range,w.ammo,weaponType,fields[inputSlot+'Technique'] || technique,
+    const [weaponType,technique,damage,sound,effect] = cr02WeaponDefaultsForEdu(w);
+    const values=[w.attack,w.charge,w.projectile,w.range,w.ammo,fields[inputSlot+'Type'] || weaponType,fields[inputSlot+'Technique'] || technique,
       fields[inputSlot+'Damage'] || damage,fields[inputSlot+'Sound'] || sound,w.delay,1];
     ['attack','charge','missile','range','ammo','weapon_type','tech','damage','sound','delay','skel'].forEach((name,i)=>{
       unit[slot+'_'+name]=values[i];
     });
-    unit[slot+'_attr']=nativeWeaponAttributes(w.descriptor);
+    const {native,design}=cr02WeaponTags(w,fields[inputSlot+'Attributes']);
+    unit[slot+'_attr']=native.join(', ');
+    unit.weapon_design[slot]={charge_distance:fields[inputSlot+'Distance']?w.distance:w.distance || 30,
+      heat_modifier:w.heat,custom_attributes:design};
     unit[slot+'_effect']=effect;
     if (effect) values.splice(-2,0,effect);
     add('stat_'+slot,values.join(', '));
@@ -396,7 +505,7 @@ function cr02Edu(fields,stats) {
   add('stat_mental',[stats.morale,stats.discipline,stats.training,...(fields.isFanatic?['lock_morale']:[])].join(', '));
   unit.lock_morale=Boolean(fields.isFanatic);
   unit.subtypes=cr02Subtypes.filter(([key])=>fields[key]).map(([,name])=>name);
-  unit.charge_dist=primary.distance || 30;
+  unit.charge_dist=unit.weapon_design.pri.charge_distance;
   unit.fire_delay=0;
   unit.food='60, 300';
   unit.stat_stl=Math.max(1,Math.floor(stats.size/4));
@@ -459,6 +568,7 @@ function renderCr02() {
   cr02UpdateOptions();
   const fields=systemValues(cr02Panel);
   const s=cr02Compute(fields);
+  for (const slot of ['primary','secondary']) cr02RenderWeaponInputs(slot,s);
   cr02RenderUnitAttributes(fields,s);
   const preview=cr02Panel.querySelector('.stats-summary');
   const signed = value => (value>=0?'+':'')+value;
@@ -620,6 +730,11 @@ for (const [key,panel] of Object.entries(systemPanels)) {
     if (event.target.matches('input[name],textarea[name]')) (key==='cr02'?renderCr02:renderSs64)();
   });
   if (key==='cr02') panel.addEventListener('change',event=>{
+    if (event.target.matches('[data-weapon-attribute],[data-weapon-magnitude]')) {
+      cr02ReadWeaponToggles(event.target.closest('[data-weapon-options]'));
+      renderCr02();
+      return;
+    }
     const token=event.target.dataset.cr02UnitAttribute;
     if (token) {
       const attrs=crField('attributes');
@@ -632,6 +747,17 @@ for (const [key,panel] of Object.entries(systemPanels)) {
     renderCr02();
   });
   panel.addEventListener('click',async event=>{
+    const resetWeapon=event.target.closest('[data-reset-weapon]');
+    if (key==='cr02' && resetWeapon) {
+      const slot=resetWeapon.dataset.resetWeapon;
+      for (const key of cr02WeaponInputs) {
+        const input=crField(slot+key);
+        if (input.tagName==='SELECT') input.selectedIndex=0;
+        else input.value='';
+      }
+      renderCr02();
+      return;
+    }
     const toggle=event.target.closest('.cr-section-toggle');
     if (toggle) {
       const collapsed=toggle.closest('section').classList.toggle('collapsed');

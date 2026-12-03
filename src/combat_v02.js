@@ -90,6 +90,33 @@ function cr02Correct(weapon) {
   return weapon;
 }
 
+const CR02_WEAPON_NUMBERS = [
+  ['Attack','attack','Attack'], ['Charge','charge','Charge'],
+  ['Range','range','Range',0], ['Ammo','ammo','Ammo',0],
+  ['Distance','distance','Charge distance',0], ['Heat','heat','Weapon heat modifier'],
+  ['Delay','delay','Attack delay (EDU units)',0]
+];
+
+function cr02WeaponOverrides(weapon, fields, slot, errors) {
+  if (!weapon) return weapon;
+  const result = {...weapon};
+  for (const [suffix, key, label, minimum] of CR02_WEAPON_NUMBERS) {
+    const value = fields[slot+suffix];
+    if (value === undefined || value === '' || value === null) continue;
+    const amount = Number(value);
+    if (!/^[+-]?\d+$/.test(String(value)) || !Number.isSafeInteger(amount) || amount < (minimum ?? -Infinity)) {
+      errors.push('Check '+slot+' weapon '+label.toLowerCase()+'.');
+      continue;
+    }
+    if ((key==='range' || key==='ammo') && weapon.kind!=='ranged' && amount!==0) {
+      errors.push('A ranged '+slot+' preset is required for nonzero '+label.toLowerCase()+'.');
+      continue;
+    }
+    result[key] = amount;
+  }
+  return result;
+}
+
 function cr02Compute(fields) {
   const {category, unitClass, origin} = fields;
   const baseline = cr02Archetype(fields.archetype);
@@ -183,8 +210,12 @@ function cr02Compute(fields) {
     if (/heavy lance/i.test(name) && hasShield) errors.push('Heavy lances require an unshielded loadout.');
     return cr02Correct(result);
   };
-  const primary = resolveWeapon(fields.primary, fields.primaryProjectile, fields.primaryEffect);
-  const secondary = resolveWeapon(fields.secondary, fields.secondaryProjectile, fields.secondaryEffect);
+  const weaponDefaults = {
+    primary:resolveWeapon(fields.primary, fields.primaryProjectile, fields.primaryEffect),
+    secondary:resolveWeapon(fields.secondary, fields.secondaryProjectile, fields.secondaryEffect)
+  };
+  const primary = cr02WeaponOverrides(weaponDefaults.primary, fields, 'primary', errors);
+  const secondary = cr02WeaponOverrides(weaponDefaults.secondary, fields, 'secondary', errors);
   // A charge weapon stays primary for the attack; its melee sidearm governs Defense Skill.
   const defenseWeapon = primary?.kind === 'charge' && secondary?.kind === 'melee' ? secondary : primary;
   const effectiveShield = primary?.kind === 'two-handed' && !/strapped to back/i.test(shield[0] || '') ? [] : shield;
@@ -235,7 +266,7 @@ function cr02Compute(fields) {
   const formation = rawFormation.includes(',') ? rawFormation.split(',').map(s=>+(n(s)+drillingDelta).toFixed(2)).join(', ') : '';
   const baseSpeed = mounted ? n(mount[2])+n(role[5]) : n(CR02_TABLES[115].find(r=>r[0]===armor[6])?.[2]);
   const speed = +(baseSpeed+n(effectiveShield[4]?.match(/mov_speed_mod\s+([+-][\d.]+)/)?.[1])).toFixed(2);
-  return {primary,secondary,defenseWeapon,armorAgility,unitQuality:quality,meleeQuality,arm,defense,baseline,baseMorale,attributes,shield:shieldDefense,heat,terrain:geographic[terrainCol],speed,
+  return {primary,secondary,weaponDefaults,defenseWeapon,armorAgility,unitQuality:quality,meleeQuality,arm,defense,baseline,baseMorale,attributes,shield:shieldDefense,heat,terrain:geographic[terrainCol],speed,
     morale,discipline,training,formation,formationTypes:phalanx?'square, phalanx':'square',health:n(health[1]),mountAsset,mountRole,mountMass,budget,commandAttribute,
     mountHealth:mounted?input('mountHealth',mountAsset?.health):null,
     turns:input('turns',budget.turns),weaponCost:input('weaponCost',budget.weaponCost),armorCost:input('armorCost',budget.armorCost),customCost:input('customCost',budget.customCost),

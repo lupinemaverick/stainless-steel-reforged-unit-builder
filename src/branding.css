@@ -71,3 +71,6 @@ section:has(.cr-section-toggle) h2::after { position:absolute; right:14px; top:1
 [data-cr02-unit-attributes] legend { padding:0 5px; }
 [data-armor-upgrades] summary, .system-panel details summary { cursor:pointer; }
 .system-panel details > .grid { margin-top:10px; }
+[data-weapon-options] fieldset { min-width:0; margin:8px 0 0; padding:9px 10px; border:1px solid var(--border); border-radius:5px; }
+[data-weapon-options] > fieldset { border:0; padding:0; }
+[data-weapon-magnitudes] { margin-top:8px; }
