@@ -146,6 +146,31 @@ const skirmishCharge = compute('Skirmish','Couched lance',loadout);
 const skirmishChargeWithBow = compute('Skirmish','Couched lance',{...loadout,secondary:skirmishWeapons.find(w=>w.name==='War bow').id});
 assert.equal(skirmishChargeWithBow.defense,skirmishCharge.defense);
 
+
+const mountedArmorAgility = [
+  [0, ['Partial Plate','Heavy Splint','Kataphract','Late Lamellar','Late Brigandine','Full Plate','Gothic Plate','Renaissance 3Q Plate']],
+  [3, ['Unarmored']],
+  [2, ['Leather','Gambeson','Leather Lamellar']],
+  [1, ['Light Brigandine','Light Lamellar/Scale','Partial Light Mail','Light Mail','Buff Coat','Lamellar/Scale','Partial Heavy Mail','Heavy Mail','Brigandine','Splint, Coat of Plates','Heavy Lamellar/Scale','Heavy Brigandine','Breastplate','Renaissance Half Plate']],
+];
+for (const unitClass of ['Light','Spearman','Heavy','Skirmish','Missile']) {
+  for (const [agility, armors] of mountedArmorAgility) for (const armor of armors) {
+    const resolved = compute(unitClass,'Couched lance',{...loadout,armor});
+    assert.equal(resolved.armorAgility,agility,`${unitClass} / ${armor}`);
+  }
+}
+const jerusalem = compute('Heavy','Couched lance',{
+  ...loadout,archetype:'Martial Nobility',quality:'Outstanding Quality',
+  secondary:findWeapon('Arming sword, cutting')
+});
+assert.equal(jerusalem.defenseWeapon.defense,4);
+assert.deepEqual([jerusalem.arm,jerusalem.defense,jerusalem.shield],[5,7,3]);
+const kata = compute('Heavy','Couched lance',{
+  ...loadout,armor:'Kataphract',archetype:'Martial Nobility',quality:'Outstanding Quality',
+  secondary:findWeapon('Arming sword, cutting')
+});
+assert.equal(kata.defense,5); // Same sidearm and archetype, no Agility or inherent armor Defense Skill.
+
 const invalidMount = compute('Heavy','Couched lance',{mount:'heavy horse',mountRole:'Lancer',mountId:'fake horse'});
 assert.equal(invalidMount.mountAsset,undefined);
 

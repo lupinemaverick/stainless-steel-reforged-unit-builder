@@ -394,6 +394,7 @@ function renderCr02() {
     'Archetype modifiers · '+(modifiers.join(' · ') || 'none'),
     'Effective melee quality · '+s.meleeQuality,
     ...(s.defenseWeapon && s.defenseWeapon===s.secondary?['Defense Skill weapon · '+s.defenseWeapon.name+' (secondary melee)']:[]),
+    ...(fields.category==='cavalry'?['Armor Agility · '+fields.armor+' · '+(s.armorAgility>0?'+':'')+s.armorAgility+' Defense Skill']:[]),
     'Starting cost preset · RC2.0 '+s.budget.source,
     ...(s.mountAsset?['Mount · '+s.mountAsset.id+'  |  Rider mass '+s.mass+'  |  Mount mass '+s.mountMass]:[]),
     'Movement modifier · '+s.speed+'  |  Terrain · '+(s.terrain || 'unspecified'),

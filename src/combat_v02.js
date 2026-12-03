@@ -187,7 +187,8 @@ function cr02Compute(fields) {
   // Unarmored units have no physical armor to improve. Agility remains applicable.
   const riderArmor = n(armor[1]) ? Math.max(0,n(armor[3])+n(aq[1])+n(ag[6])) : 0;
   const arm = (mounted ? Math.round(0.67*riderArmor+n(mount[3])) : riderArmor) + (/Armor \+1/i.test(effectiveShield[4] || '')?1:0);
-  const defense = Math.max(0,baseline.defense+subtypeDefense+n(armor[7])+n(armor[3]?.match(/\+(\d+)\s*def/)?.[1])+n(aq[3])+n(ag[8])+n(defenseWeapon?.defense)+n(effectiveShield[2])+n(role[4]));
+  const armorAgility = n(armor[7]);
+  const defense = Math.max(0,baseline.defense+subtypeDefense+armorAgility+n(armor[3]?.match(/\+(\d+)\s*def/)?.[1])+n(aq[3])+n(ag[8])+n(defenseWeapon?.defense)+n(effectiveShield[2])+n(role[4]));
   const shieldValue = n(effectiveShield[1]);
   const shieldDefense = shieldValue ? Math.max(0,shieldValue+n(cr02Lookup(options.shieldMods, grade)[1])) : 0;
   const heat = baseline.heat+n(geographic[1])+n(armor[4])+n(aq[2])+n(ag[7])+n(effectiveShield[3])+n(mount[5])+n(role[7])+n(primary?.heat);
@@ -228,7 +229,7 @@ function cr02Compute(fields) {
   const formation = rawFormation.includes(',') ? rawFormation.split(',').map(s=>+(n(s)+drillingDelta).toFixed(2)).join(', ') : '';
   const baseSpeed = mounted ? n(mount[2])+n(role[5]) : n(CR02_TABLES[115].find(r=>r[0]===armor[6])?.[2]);
   const speed = +(baseSpeed+n(effectiveShield[4]?.match(/mov_speed_mod\s+([+-][\d.]+)/)?.[1])).toFixed(2);
-  return {primary,secondary,defenseWeapon,meleeQuality,arm,defense,baseline,baseMorale,attributes,shield:shieldDefense,heat,terrain:geographic[terrainCol],speed,
+  return {primary,secondary,defenseWeapon,armorAgility,meleeQuality,arm,defense,baseline,baseMorale,attributes,shield:shieldDefense,heat,terrain:geographic[terrainCol],speed,
     morale,discipline,training,formation,formationTypes:phalanx?'square, phalanx':'square',health:n(health[1]),mountAsset,mountRole,mountMass,budget,commandAttribute,
     mountHealth:mounted?input('mountHealth',mountAsset?.health):null,
     turns:input('turns',budget.turns),weaponCost:input('weaponCost',budget.weaponCost),armorCost:input('armorCost',budget.armorCost),customCost:input('customCost',budget.customCost),
